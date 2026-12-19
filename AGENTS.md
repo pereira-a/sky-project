@@ -6,8 +6,6 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 
 **Components:**
 
-- `<path>`: <what it is, for example "order-service, Spring Boot app">
-- `<path>`: <...>
 - `.`: user and external project API, single Spring Boot application (Java 21, Gradle)
 - `src/main/resources/db/migration/`: Flyway migrations, the source of truth for the database schema
 - `docs/decisions/`: Architecture Decision Records
@@ -32,7 +30,7 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 | All tests | `./gradlew test` |
 | One test class | `./gradlew test --tests "*ClassName"` |
 | Integration tests | `./gradlew test --tests "*IntegrationTest"` |
-| Run locally | `./gradlew bootTestRun` |
+| Run locally | `./gradlew bootRun` |
 
 **Gate:** `pear-implement` runs format (write), lint and all tests. `pear-verify` runs
 format (check only), lint and all tests. Every gate command must exit 0.
@@ -41,7 +39,7 @@ The test command is required. A pipeline run cannot start without it.
 ## Testing strategy
 
 - **Pyramid:** mostly unit tests for services, slice tests for controllers and repositories, a few full-context integration tests for end-to-end flows. Architecture rules run as tests.
-- **Unit tests:** JUnit 5, Mockito and AssertJ, in `src/test/java/<same package>/`, named `<ClassName>Test.java`
+- **Unit tests:** JUnit 6, Mockito and AssertJ, in `src/test/java/<same package>/`, named `<ClassName>Test.java`
 - **Controller slice tests:** `@WebMvcTest` with Spring Security enabled, named `<ControllerName>Test.java`
 - **Integration tests:** `@DataJpaTest` and `@SpringBootTest` against PostgreSQL in Testcontainers, in `src/test/java/<same package>/`, named `<ClassName>IntegrationTest.java`
 - **Architecture tests:** ArchUnit, in `src/test/java/<base package>/ArchitectureTest.java`
