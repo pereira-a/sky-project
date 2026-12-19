@@ -26,7 +26,7 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 | Install / build | `./gradlew build -x test` |
 | Format (write) | `./gradlew spotlessApply` |
 | Format (check only) | `./gradlew spotlessCheck` |
-| Lint | `./gradlew compileJava compileTestJava` (Error Prone and NullAway run during compilation) |
+| Lint | `./gradlew compileJava compileTestJava` (Error Prone runs during compilation) |
 | All tests | `./gradlew test` |
 | One test class | `./gradlew test --tests "*ClassName"` |
 | Integration tests | `./gradlew test --tests "*IntegrationTest"` |
@@ -76,9 +76,7 @@ The test command is required. A pipeline run cannot start without it.
 - Return `Optional` only from methods. Never use `Optional` for fields or parameters.
 - Log with SLF4J placeholders. No string concatenation in log calls. No `System.out`.
 - Use `java.time` for dates and times.
-- Error Prone and NullAway warnings fail the build. Never suppress a check without a comment that explains why.
-- Every package has a `package-info.java` annotated with `@NullMarked`. Types are non-null unless marked.
-- Mark nullable types with `org.jspecify.annotations.Nullable`. Do not use other `@Nullable` annotations.
+- Error Prone warnings fail the build. Never suppress a check without a comment that explains why.
 - Follow the 3-layer architecture: controllers, services and repositories. Never call a repository from a controller.
 
 ## Architecture

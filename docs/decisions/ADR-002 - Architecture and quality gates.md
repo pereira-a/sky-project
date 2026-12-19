@@ -42,7 +42,7 @@ Decision A, package structure and enforcement:
 
 Decision B, code quality gates:
 
-1. **B1** Spotless (palantir-java-format) for formatting, Error Prone and NullAway with JSpecify annotations for correctness, all failing the build
+1. **B1** Spotless (palantir-java-format) for formatting and Error Prone for correctness, all failing the build
 2. **B2** Checkstyle for style, SpotBugs for correctness
 3. **B3** Shared IDE formatter settings and code review only
 
@@ -52,7 +52,7 @@ Chosen options: "A1" and "B1".
 
 A1 because feature packages map one to one onto the functional requirements (FR-1, FR-2), keep each change local (NFR-1), and ArchUnit can express both the feature boundaries and the layering inside each feature as plain tests (NFR-4, NFR-5). Spring Modulith checks module boundaries well but does not check layering inside a module, and its default rules treat sub-packages as internal, which conflicts with features calling each other's services.
 
-B1 because it catches the largest class of defects at compile time (NFR-2, NFR-5), the formatter removes style discussions instead of reporting them (NFR-4), and JSpecify is the null-safety standard Spring Framework 7 and Spring Boot 4 already use, so our code and the framework speak the same nullness contract (C-1).
+B1 because it catches the largest class of defects at compile time (NFR-2, NFR-5), and the formatter removes style discussions instead of reporting them (NFR-4).
 
 Concretely:
 
@@ -61,27 +61,23 @@ Concretely:
 - `service` and `persistence` never import from `api`. A feature never uses another feature's `persistence` package; it calls that feature's `service`.
 - One `ArchitectureTest` class holds these rules plus a no-cycles rule between features. It runs with the normal test task.
 - Spotless with palantir-java-format, `removeUnusedImports()` and a trailing-newline rule. `spotlessCheck` runs in the build; `spotlessApply` fixes formatting locally.
-- Error Prone and NullAway run inside `compileJava` and `compileTestJava`. Warnings are errors. Every suppression needs a comment that explains it.
-- Every package has a `package-info.java` with `@NullMarked`. Nullable types use `org.jspecify.annotations.Nullable` only. NullAway runs with `OnlyNullMarked=true`.
+- Error Prone runs inside `compileJava` and `compileTestJava`. Warnings are errors. Every suppression needs a comment that explains it.
 
 ### Consequences
 
 - Good, because each feature package holds its controller, service and data access code together, so FR-1 and FR-2 changes stay in one place and a new feature is a new package (NFR-1).
 - Good, because layering and feature boundaries are executable rules. A violation fails the test run with a message naming the rule and the offending class (NFR-4, NFR-5).
 - Good, because one-way layering keeps services free of web types, so they can be unit tested without the web layer (NFR-3).
-- Good, because NullAway turns most null dereferences into compile errors, and Spring's own APIs carry JSpecify annotations, so misuse of a nullable framework return value is caught too (NFR-2).
 - Good, because the formatter rewrites code instead of reporting violations, so formatting never needs discussion in review (NFR-4, NFR-6).
 - Neutral, because `common` holds cross-cutting code that every feature may use. ArchUnit keeps it from depending on features, but its size needs watching.
-- Bad, because the gates add compile time. Error Prone and NullAway run as compiler plugins on every compilation (NFR-5).
-- Bad, because on JDK 21 Error Prone needs the javac flag `-XDaddTypeAnnotationsToSymbol=true` (JDK 21.0.8 or newer) for type annotations to be seen across compilation boundaries, and NullAway's full JSpecify mode (generics) needs JDK 22 or later. On Java 21 we use NullAway's standard mode (NFR-2, NFR-6).
-- Bad, because framework-driven initialisation can confuse NullAway, so some suppressions (for example `NullAway.Init`) will be needed. Each one is a small cost in review (NFR-6).
+- Bad, because the gates add compile time. Error Prone runs as a compiler plugin on every compilation (NFR-5).
+- Bad, because on JDK 21 Error Prone needs the javac flag `-XDaddTypeAnnotationsToSymbol=true` (JDK 21.0.8 or newer) for type annotations to be seen across compilation boundaries (NFR-6).
 
 ### Confirmation
 
 - `./gradlew spotlessCheck` passes on `main`.
-- `./gradlew compileJava compileTestJava` fails on any Error Prone or NullAway finding.
+- `./gradlew compileJava compileTestJava` fails on any Error Prone finding.
 - `./gradlew test` runs `ArchitectureTest`. A deliberate violation (for example a controller importing a repository) is tried once when the rules are added, to prove the test fails.
-- A rule in `ArchitectureTest` checks that every package has a `package-info.java` annotated with `@NullMarked`.
 - Code review checks that no suppression is missing its explaining comment.
 
 ## Pros and Cons of the Options
@@ -127,7 +123,7 @@ Concretely:
 
 ### Decision B
 
-| Driver | B1 Spotless + Error Prone + NullAway | B2 Checkstyle + SpotBugs | B3 IDE settings + review |
+| Driver | B1 Spotless + Error Prone | B2 Checkstyle + SpotBugs | B3 IDE settings + review |
 | --- | --- | --- | --- |
 | C-1, C-2 Runtime and build | Meets (with JDK 21 flag) | Meets | Fails C-2 |
 | NFR-2 Robustness | Good | Good | Weak |
@@ -135,14 +131,13 @@ Concretely:
 | NFR-5 Fast feedback | Compile time | After compile | Review time |
 | NFR-6 Maintenance cost | Good, some suppressions | Rule sets to maintain | Good |
 
-#### B1 Spotless, Error Prone, NullAway
+#### B1 Spotless, Error Prone
 
 - Good, because Spotless rewrites code to one format, so there are no style violations to argue about (NFR-4, NFR-6).
 - Good, because palantir-java-format is a 120-column, lambda-friendly formatter, which suits Spring code with builders and streams (NFR-1).
 - Good, because Error Prone reports bug patterns at compile time, before tests run (NFR-2, NFR-5).
-- Good, because NullAway with JSpecify uses the same annotations Spring Framework 7 and Spring Boot 4 publish, so nullness is checked across our code and the framework's APIs (NFR-2, C-1).
-- Bad, because Error Prone on JDK 21 needs an extra javac flag, and NullAway's JSpecify mode is not available until JDK 22 (C-1).
-- Bad, because compilation is slower with the two compiler plugins (NFR-5).
+- Bad, because Error Prone on JDK 21 needs an extra javac flag (C-1).
+- Bad, because compilation is slower with the compiler plugin (NFR-5).
 
 #### B2 Checkstyle and SpotBugs
 
@@ -169,6 +164,4 @@ Concretely:
   - [palantir-java-format Gradle plugin](https://plugins.gradle.org/plugin/com.palantir.java-format/2.77.0)
   - [Error Prone installation](https://errorprone.info/docs/installation)
   - [Error Prone issue #5426, JDK 21 type annotation flag](https://github.com/google/error-prone/issues/5426)
-  - [Spring Framework 7.1 null-safety](https://docs.spring.io/spring-framework/reference/7.1/core/null-safety.html)
-  - [Null-safe applications with Spring Boot 4](https://spring.io/blog/2025/11/12/null-safe-applications-with-spring-boot-4/)
   - [MADR](https://adr.github.io/madr/)
