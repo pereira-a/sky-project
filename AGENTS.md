@@ -1,22 +1,5 @@
 # AGENTS.md
 
-> **How to use this template**
->
-> Copy this file to `AGENTS.md` at the root of your project and fill in every section.
-> The `pear-*` skills describe the process. This file gives them everything specific
-> to your project.
->
-> - Text in `<...>` is a placeholder. A placeholder counts as **not filled**. A skill
->   that needs a value and finds a placeholder stops and asks. It never guesses.
->   Patterns inside backticks, like `feature/<task-id>`, are real values and stay.
-> - If something does not apply, write `none` or `not configured`. Do not leave it
->   blank: a blank looks the same as a section you forgot.
-> - Write rules as short, single-line statements. Agents can cite them, and
->   `pear-verify` can check them. "Keep the code clean" cannot be checked.
-> - For tools that read `CLAUDE.md`, add a symlink: `ln -s AGENTS.md CLAUDE.md`.
->
-> Delete this box when you are done.
-
 ## Project overview
 
 Backend REST API built for the Sky Java Developer exercise. It manages users and the external projects linked to each user, protected by HTTP Basic authentication. It is a single Spring Boot service backed by PostgreSQL, delivered as a Docker image with a Compose setup for local runs.
@@ -74,8 +57,6 @@ The test command is required. A pipeline run cannot start without it.
 
 ## Code conventions
 
-## Code conventions
-
 - Application and test code are Java 21 only. Never write Kotlin source files.
 - The only Kotlin files are the Gradle build scripts (`build.gradle.kts`, `settings.gradle.kts`).
 - Use Spring Boot 4 APIs: `jakarta.*` imports and Jackson 3. Do not use Spring Boot 3 or `javax.*` APIs.
@@ -104,7 +85,7 @@ The test command is required. A pipeline run cannot start without it.
 
 ## Architecture
 
-- **ADRs:** `docs/decisions/`. Only ADRs with status Accepted are binding. Never edit an Accepted ADR. If a change conflicts with one, stop and report the conflict.
+- **ADRs:** `docs/decisions/`. Only ADRs with status Accepted are binding. Never edit an Accepted ADR. If a change conflicts with one, stop and report the conflict. ADRs follow the MADR template. New ADRs must reference the previous ADRs they supersede.
 - **Key boundaries:**
   - Packages are by feature: `user`, `externalproject`, plus `common` for shared code (error handling, security, configuration).
   - Inside a feature, dependencies go one way: `api` (controllers, DTOs) to `service` to `persistence` (entities, repositories).
@@ -122,7 +103,7 @@ The test command is required. A pipeline run cannot start without it.
 - `docs/tasks/` task descriptions and acceptance criteria: immutable, and controlled by developers, not agents
 - `gradle/wrapper/`: managed by `./gradlew wrapper` only
 - `build/`: generated output
-- `lombok.config`: enforces the allowed Lombok annotations, change only through an ADR
+- `lombok.config`: enforces the allowed Lombok annotations
 - `AGENTS.md`: this file, only changed by the project owner
 
 ## Security
