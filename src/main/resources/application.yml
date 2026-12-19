@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: sky-project
+  threads:
+    virtual:
+      enabled: true
