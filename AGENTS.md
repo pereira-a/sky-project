@@ -17,7 +17,7 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 ## Environment
 
 - **Runtime:** JDK 21, Spring Boot 4.2, Gradle (Kotlin DSL) via the wrapper
-- **Required services for tests:** Docker (for Testconttainers)
+- **Required services for tests:** Docker (for Testcontainers)
 - **Environment variables:** TBD
 - **Setup:** `./gradlew build`
 
