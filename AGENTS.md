@@ -118,7 +118,7 @@ The test command is required. A pipeline run cannot start without it.
 ## Git
 
 - **Base branch:** `main`
-- **Branch name:** Concentional branch. By default use `feature/<task-id>` for feature tasks.
+- **Branch name:** Conventional branch. By default use `feature/<task-id>` for feature tasks.
 - **Commit format:** Conventional Commits: `<type>(<scope>): <summary>`. Scope is the feature or area, for example `user`, `externalproject`, `ci`, `docker`.
 - **Commit limits:** subject 72 characters or fewer, imperative mood
 - Agents never force-push, rewrite history or push to the base branch.
