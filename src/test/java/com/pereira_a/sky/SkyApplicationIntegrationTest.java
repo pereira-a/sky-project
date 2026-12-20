@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(SkyApplicationIntegrationTest.VirtualThreadTestController.class)
+@Import({SkyApplicationIntegrationTest.VirtualThreadTestController.class, TestcontainersConfiguration.class})
 class SkyApplicationIntegrationTest {
 
     private final ApplicationContext context;

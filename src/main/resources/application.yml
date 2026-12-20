@@ -1,6 +1,9 @@
 spring:
   application:
     name: sky-project
+  flyway:
+    clean-disabled: true
+    validate-migration-naming: true
   threads:
     virtual:
       enabled: true
