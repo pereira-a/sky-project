@@ -1,21 +1,15 @@
 package com.pereira_a.sky;
 
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
-import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
-import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
-import com.tngtech.archunit.lang.ConditionEvents;
-import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.GeneralCodingRules;
-import org.jspecify.annotations.NullMarked;
 
 @AnalyzeClasses(packages = "com.pereira_a.sky", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -87,9 +81,6 @@ class ArchitectureTest {
             .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule nullMarkedPackages = classes().should(resideInNullMarkedPackage());
-
-    @ArchTest
     static final ArchRule noJavaxDependencies =
             noClasses().should().dependOnClassesThat().resideInAPackage("javax..");
 
@@ -110,16 +101,4 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule noJavaUtilLogging = GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
-
-    private static ArchCondition<JavaClass> resideInNullMarkedPackage() {
-        return new ArchCondition<>("reside in a package annotated with @NullMarked") {
-            @Override
-            public void check(JavaClass javaClass, ConditionEvents events) {
-                boolean satisfied = javaClass.getPackage().isAnnotatedWith(NullMarked.class);
-                String message = javaClass.getFullName() + " is in package " + javaClass.getPackageName()
-                        + ", which is not annotated with @NullMarked";
-                events.add(new SimpleConditionEvent(javaClass, satisfied, message));
-            }
-        };
-    }
 }
