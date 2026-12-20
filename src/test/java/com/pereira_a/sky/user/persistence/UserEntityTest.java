@@ -61,10 +61,8 @@ class UserEntityTest {
 
     @Test
     void toString_excludesEmail() {
-        String result = UserFixtures.aUser()
-                .withEmail("alice@example.com")
-                .build()
-                .toString();
+        String result =
+                UserFixtures.aUser().withEmail("alice@example.com").build().toString();
 
         assertThat(result).doesNotContain("alice@example.com");
     }

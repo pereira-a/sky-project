@@ -41,11 +41,10 @@ class ExternalProjectRepositoryIntegrationTest {
                 .withExternalId("project-1")
                 .build());
 
-        assertThatThrownBy(() -> externalProjectRepository.saveAndFlush(
-                        ExternalProjectFixtures.anExternalProject()
-                                .withUserId(user.getId())
-                                .withExternalId("project-1")
-                                .build()))
+        assertThatThrownBy(() -> externalProjectRepository.saveAndFlush(ExternalProjectFixtures.anExternalProject()
+                        .withUserId(user.getId())
+                        .withExternalId("project-1")
+                        .build()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uk_tb_user_external_project_user_id_external_id");
     }
@@ -58,13 +57,13 @@ class ExternalProjectRepositoryIntegrationTest {
                 .withUsername("bob")
                 .build());
 
-        ExternalProjectEntity projectA = externalProjectRepository.saveAndFlush(
-                ExternalProjectFixtures.anExternalProject()
+        ExternalProjectEntity projectA =
+                externalProjectRepository.saveAndFlush(ExternalProjectFixtures.anExternalProject()
                         .withUserId(userA.getId())
                         .withExternalId("project-1")
                         .build());
-        ExternalProjectEntity projectB = externalProjectRepository.saveAndFlush(
-                ExternalProjectFixtures.anExternalProject()
+        ExternalProjectEntity projectB =
+                externalProjectRepository.saveAndFlush(ExternalProjectFixtures.anExternalProject()
                         .withUserId(userB.getId())
                         .withExternalId("project-1")
                         .build());
@@ -75,10 +74,9 @@ class ExternalProjectRepositoryIntegrationTest {
 
     @Test
     void saveAndFlush_forMissingUser_isRejectedByForeignKey() {
-        assertThatThrownBy(() -> externalProjectRepository.saveAndFlush(
-                        ExternalProjectFixtures.anExternalProject()
-                                .withUserId(Long.MAX_VALUE)
-                                .build()))
+        assertThatThrownBy(() -> externalProjectRepository.saveAndFlush(ExternalProjectFixtures.anExternalProject()
+                        .withUserId(Long.MAX_VALUE)
+                        .build()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_tb_user_external_project_tb_user");
     }
@@ -110,9 +108,7 @@ class ExternalProjectRepositoryIntegrationTest {
 
         entityManager.clear();
 
-        List<String> externalIds = externalProjectRepository
-                .findByUserIdOrderByExternalIdAsc(userA.getId())
-                .stream()
+        List<String> externalIds = externalProjectRepository.findByUserIdOrderByExternalIdAsc(userA.getId()).stream()
                 .map(ExternalProjectEntity::getExternalId)
                 .toList();
 
@@ -122,13 +118,13 @@ class ExternalProjectRepositoryIntegrationTest {
     @Test
     void deleteUser_deletesUserExternalProjects() {
         UserEntity user = userRepository.saveAndFlush(UserFixtures.aUser().build());
-        ExternalProjectEntity project1 = externalProjectRepository.saveAndFlush(
-                ExternalProjectFixtures.anExternalProject()
+        ExternalProjectEntity project1 =
+                externalProjectRepository.saveAndFlush(ExternalProjectFixtures.anExternalProject()
                         .withUserId(user.getId())
                         .withExternalId("project-1")
                         .build());
-        ExternalProjectEntity project2 = externalProjectRepository.saveAndFlush(
-                ExternalProjectFixtures.anExternalProject()
+        ExternalProjectEntity project2 =
+                externalProjectRepository.saveAndFlush(ExternalProjectFixtures.anExternalProject()
                         .withUserId(user.getId())
                         .withExternalId("project-2")
                         .build());

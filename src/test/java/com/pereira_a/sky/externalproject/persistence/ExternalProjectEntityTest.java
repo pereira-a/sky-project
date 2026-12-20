@@ -30,22 +30,26 @@ class ExternalProjectEntityTest {
 
     @Test
     void equals_withoutId_isFalseForOtherInstance() {
-        ExternalProjectEntity project1 = ExternalProjectFixtures.anExternalProject().build();
-        ExternalProjectEntity project2 = ExternalProjectFixtures.anExternalProject().build();
+        ExternalProjectEntity project1 =
+                ExternalProjectFixtures.anExternalProject().build();
+        ExternalProjectEntity project2 =
+                ExternalProjectFixtures.anExternalProject().build();
 
         assertThat(project1).isNotEqualTo(project2);
     }
 
     @Test
     void equals_withoutId_isTrueForSameInstance() {
-        ExternalProjectEntity project = ExternalProjectFixtures.anExternalProject().build();
+        ExternalProjectEntity project =
+                ExternalProjectFixtures.anExternalProject().build();
 
         assertThat(project.equals(project)).isTrue();
     }
 
     @Test
     void hashCode_afterIdAssigned_isUnchanged() {
-        ExternalProjectEntity project = ExternalProjectFixtures.anExternalProject().build();
+        ExternalProjectEntity project =
+                ExternalProjectFixtures.anExternalProject().build();
         int hashCodeBefore = project.hashCode();
 
         ReflectionTestUtils.setField(project, "id", 1L);

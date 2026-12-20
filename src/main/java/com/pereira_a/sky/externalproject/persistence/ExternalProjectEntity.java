@@ -54,7 +54,7 @@ public class ExternalProjectEntity {
 
     @Override
     public String toString() {
-        return "ExternalProjectEntity{id=" + id + ", userId=" + userId + ", externalId=" + externalId + ", name="
-                + name + "}";
+        return "ExternalProjectEntity{id=" + id + ", userId=" + userId + ", externalId=" + externalId + ", name=" + name
+                + "}";
     }
 }

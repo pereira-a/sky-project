@@ -28,8 +28,8 @@ class UserRepositoryIntegrationTest {
 
     @Test
     void findByUsername_withDifferentCase_returnsUser() {
-        UserEntity saved =
-                userRepository.saveAndFlush(UserFixtures.aUser().withUsername("alice").build());
+        UserEntity saved = userRepository.saveAndFlush(
+                UserFixtures.aUser().withUsername("alice").build());
         entityManager.clear();
 
         UserEntity found = userRepository.findByUsername("ALICE").orElseThrow();
@@ -52,11 +52,10 @@ class UserRepositoryIntegrationTest {
     void saveAndFlush_withEmailDifferingOnlyInCase_isRejectedByUniqueEmailIndex() {
         userRepository.saveAndFlush(UserFixtures.aUser().build());
 
-        assertThatThrownBy(() -> userRepository.saveAndFlush(
-                        UserFixtures.aUser()
-                                .withEmail("ALICE@example.com")
-                                .withUsername("bob")
-                                .build()))
+        assertThatThrownBy(() -> userRepository.saveAndFlush(UserFixtures.aUser()
+                        .withEmail("ALICE@example.com")
+                        .withUsername("bob")
+                        .build()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uk_tb_user_email");
     }
@@ -65,11 +64,10 @@ class UserRepositoryIntegrationTest {
     void saveAndFlush_withUsernameDifferingOnlyInCase_isRejectedByUniqueUsernameIndex() {
         userRepository.saveAndFlush(UserFixtures.aUser().build());
 
-        assertThatThrownBy(() -> userRepository.saveAndFlush(
-                        UserFixtures.aUser()
-                                .withEmail("bob@example.com")
-                                .withUsername("ALICE")
-                                .build()))
+        assertThatThrownBy(() -> userRepository.saveAndFlush(UserFixtures.aUser()
+                        .withEmail("bob@example.com")
+                        .withUsername("ALICE")
+                        .build()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uk_tb_user_username");
     }
