@@ -29,22 +29,21 @@ class DatabaseMigrationIntegrationTest {
     void appliesBothMigrations() {
         MigrationInfo[] applied = flyway.info().applied();
 
-        assertThat(Arrays.stream(applied).map(info -> info.getVersion().getVersion()).toList())
+        assertThat(Arrays.stream(applied)
+                        .map(info -> info.getVersion().getVersion())
+                        .toList())
                 .containsExactly("1", "2");
         assertThat(applied).allSatisfy(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS));
     }
 
     @Test
     void createsNamedPrimaryForeignAndUniqueConstraints() {
-        List<String> constraintNames = jdbcClient
-                .sql("""
+        List<String> constraintNames = jdbcClient.sql("""
                         select conname
                         from pg_constraint
                         where conrelid in ('tb_user'::regclass, 'tb_user_external_project'::regclass)
                           and contype in ('p', 'f', 'u')
-                        """)
-                .query(String.class)
-                .list();
+                        """).query(String.class).list();
 
         assertThat(constraintNames)
                 .containsExactlyInAnyOrder(
@@ -79,26 +78,22 @@ class DatabaseMigrationIntegrationTest {
 
     @Test
     void commentsEveryTableAndColumn() {
-        List<String> tablesWithoutComment = jdbcClient
-                .sql("""
+        List<String> tablesWithoutComment =
+                jdbcClient.sql("""
                         select c.relname
                         from pg_class c
                         where c.relname in ('tb_user', 'tb_user_external_project')
                           and obj_description(c.oid, 'pg_class') is null
-                        """)
-                .query(String.class)
-                .list();
+                        """).query(String.class).list();
 
-        List<String> columnsWithoutComment = jdbcClient
-                .sql("""
+        List<String> columnsWithoutComment =
+                jdbcClient.sql("""
                         select table_name || '.' || column_name
                         from information_schema.columns
                         where table_schema = 'public'
                           and table_name in ('tb_user', 'tb_user_external_project')
                           and col_description(format('%I.%I', table_schema, table_name)::regclass, ordinal_position) is null
-                        """)
-                .query(String.class)
-                .list();
+                        """).query(String.class).list();
 
         assertThat(tablesWithoutComment).isEmpty();
         assertThat(columnsWithoutComment).isEmpty();
