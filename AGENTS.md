@@ -18,7 +18,7 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 - **Required services for tests:** Docker (for Testcontainers)
 - **Environment variables:** TBD
 - **Setup:** `./gradlew build`
-- **JDK tooling:** JDK 21 is pinned in `mise.toml` (mise) and `.sdkmanrc` (sdkman). The Gradle daemon runs on `JAVA_HOME`, and the Spotless formatter (`palantir-java-format`) crashes on JDK 24+, so an agent must confirm `java` and `JAVA_HOME` resolve to JDK 21 before running any `./gradlew` command.
+- **JDK tooling:** JDK 21 is pinned in `mise.toml` (mise) and `.sdkmanrc` (sdkman).
   - **mise:** run `mise install` once and keep mise active (`mise activate` or the shell profile). `mise current` must show `java 21.x`.
   - **sdkman:** run `sdk env` (or enable `sdkman_auto_env`) to load `.sdkmanrc`.
   - **Verify:** `java -version` prints `21.x` and `echo "$JAVA_HOME"` points to a JDK 21 directory. A `NoSuchFieldError ... endPositions` from `spotlessCheck` means the daemon ran on JDK 24+.

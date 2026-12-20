@@ -43,7 +43,7 @@ dependencies {
 
 spotless {
     java {
-        palantirJavaFormat("2.102.0")
+        palantirJavaFormat()
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()
