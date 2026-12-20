@@ -1,6 +1,7 @@
 package com.pereira_a.sky;
 
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -10,6 +11,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
+import jakarta.persistence.Entity;
 
 @AnalyzeClasses(packages = "com.pereira_a.sky", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -101,4 +103,18 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule noJavaUtilLogging = GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
+
+    @ArchTest
+    static final ArchRule entitiesResideInPersistence =
+            classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage("..persistence..");
+
+    @ArchTest
+    static final ArchRule apiDoesNotDependOnJakartaPersistence = noClasses()
+            .that()
+            .resideInAPackage("..api..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("jakarta.persistence..")
+            // Remove allowEmptyShould once the first api class exists.
+            .allowEmptyShould(true);
 }

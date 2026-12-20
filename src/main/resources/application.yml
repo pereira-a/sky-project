@@ -4,6 +4,10 @@ spring:
   flyway:
     clean-disabled: true
     validate-migration-naming: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
   threads:
     virtual:
       enabled: true
