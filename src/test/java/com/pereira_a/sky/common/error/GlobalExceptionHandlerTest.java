@@ -25,8 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Import(GlobalExceptionHandlerTest.TestErrorController.class)
 class GlobalExceptionHandlerTest {
 
-    private static final String BASE_URI =
-            "https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md";
+    private static final String BASE_URI = "https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md";
 
     private final MockMvcTester mvc;
 
@@ -38,8 +37,7 @@ class GlobalExceptionHandlerTest {
     void returnsProblemDetailForApiException() {
         MvcTestResultAssert result = assertThat(mvc.get().uri("/api-exception"));
 
-        result.hasStatus(HttpStatus.CONFLICT)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#test-conflict");
         result.bodyJson().extractingPath("$.title").asString().isEqualTo("Test conflict");
         result.bodyJson().extractingPath("$.status").isEqualTo(409);
@@ -51,8 +49,7 @@ class GlobalExceptionHandlerTest {
     void rendersNewApiExceptionSubclassWithoutHandlerChanges() {
         MvcTestResultAssert result = assertThat(mvc.get().uri("/other-api-exception"));
 
-        result.hasStatus(HttpStatus.GONE)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.GONE).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#other-conflict");
         result.bodyJson().extractingPath("$.title").asString().isEqualTo("Other conflict");
         result.bodyJson().extractingPath("$.status").isEqualTo(410);
@@ -67,8 +64,7 @@ class GlobalExceptionHandlerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"\",\"email\":\"not-an-email\"}"));
 
-        result.hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.detail").asString().isEqualTo("Request validation failed.");
         result.bodyJson().extractingPath("$.instance").asString().isEqualTo("/validate-body");
         result.bodyJson().extractingPath("$.errors").asArray().hasSize(2);
@@ -89,8 +85,7 @@ class GlobalExceptionHandlerTest {
         MvcTestResultAssert result =
                 assertThat(mvc.get().uri("/validate-parameter").param("count", "0"));
 
-        result.hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.detail").asString().isEqualTo("Request validation failed.");
         result.bodyJson().extractingPath("$.instance").asString().isEqualTo("/validate-parameter");
         result.bodyJson().extractingPath("$.errors").asArray().hasSize(1);
@@ -105,8 +100,7 @@ class GlobalExceptionHandlerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":"));
 
-        result.hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson()
                 .extractingPath("$.detail")
                 .asString()
@@ -123,8 +117,7 @@ class GlobalExceptionHandlerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Alice\",\"email\":\"alice@example.com\",\"unknown\":\"value\"}"));
 
-        result.hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson()
                 .extractingPath("$.detail")
                 .asString()
@@ -187,8 +180,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returns406ForUnsupportedAcceptHeader() {
-        MvcTestResultAssert result =
-                assertThat(mvc.get().uri("/json").accept(MediaType.TEXT_PLAIN));
+        MvcTestResultAssert result = assertThat(mvc.get().uri("/json").accept(MediaType.TEXT_PLAIN));
 
         result.hasStatus(HttpStatus.NOT_ACCEPTABLE).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
@@ -203,8 +195,7 @@ class GlobalExceptionHandlerTest {
                 .contentType(MediaType.TEXT_PLAIN)
                 .content("plain text"));
 
-        result.hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
         result.bodyJson().extractingPath("$.status").isEqualTo(415);
         result.bodyJson().extractingPath("$.instance").asString().isEqualTo("/validate-body");
@@ -214,18 +205,12 @@ class GlobalExceptionHandlerTest {
     void returns500WithGenericDetailForUnexpectedException() {
         MvcTestResultAssert result = assertThat(mvc.get().uri("/unexpected"));
 
-        result.hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
-        result.bodyJson()
-                .extractingPath("$.detail")
-                .asString()
-                .isEqualTo("An unexpected error occurred.");
+        result.hasStatus(HttpStatus.INTERNAL_SERVER_ERROR).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.detail").asString().isEqualTo("An unexpected error occurred.");
         result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
         result.bodyJson().extractingPath("$.status").isEqualTo(500);
         result.bodyJson().extractingPath("$.instance").asString().isEqualTo("/unexpected");
-        result.bodyText()
-                .doesNotContain("IllegalStateException")
-                .doesNotContain("secret internal detail");
+        result.bodyText().doesNotContain("IllegalStateException").doesNotContain("secret internal detail");
     }
 
     record TestRequest(@NotBlank String name, @Email String email) {}
