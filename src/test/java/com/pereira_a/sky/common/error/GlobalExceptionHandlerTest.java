@@ -2,6 +2,9 @@ package com.pereira_a.sky.common.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pereira_a.sky.common.security.CredentialsLookup;
+import com.pereira_a.sky.common.security.SecurityConfiguration;
+import com.pereira_a.sky.fixtures.AdminFixtures;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
@@ -13,6 +16,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResultAssert;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,7 +28,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @WebMvcTest
-@Import(GlobalExceptionHandlerTest.TestErrorController.class)
+@Import({
+    GlobalExceptionHandlerTest.TestErrorController.class,
+    SecurityConfiguration.class,
+    ProblemDetailResponseWriter.class
+})
+@MockitoBean(types = CredentialsLookup.class)
+@WithMockUser
+@TestPropertySource(properties = {AdminFixtures.USERNAME_PROPERTY, AdminFixtures.PASSWORD_HASH_PROPERTY})
 class GlobalExceptionHandlerTest {
 
     private static final String BASE_URI = "https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md";
