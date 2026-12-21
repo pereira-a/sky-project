@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.pereira_a.sky.common.error.ApiException;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -107,6 +108,13 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule entitiesResideInPersistence =
             classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage("..persistence..");
+
+    @ArchTest
+    static final ArchRule apiExceptionsResideInServiceOrCommonError = classes()
+            .that()
+            .areAssignableTo(ApiException.class)
+            .should()
+            .resideInAnyPackage("..service..", "com.pereira_a.sky.common.error");
 
     @ArchTest
     static final ArchRule apiDoesNotDependOnJakartaPersistence = noClasses()

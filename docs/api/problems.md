@@ -1,0 +1,23 @@
+# Problem catalogue
+
+Errors from this API follow RFC 9457 (Problem Details for HTTP APIs). Every error response has the media type `application/problem+json` and these members:
+
+| Member | Description |
+|--------|-------------|
+| `type` | A URI that identifies the problem type. Plain HTTP errors use `about:blank`. Domain errors use `<base-uri>#<slug>`, where `<base-uri>` is the `sky.problems.base-uri` property. |
+| `title` | A short, human-readable summary of the problem type. |
+| `status` | The HTTP status code. |
+| `detail` | A human-readable explanation for this occurrence, written for the client. It never contains stack traces, exception class names, SQL, constraint names or sensitive input values. |
+| `instance` | The request path that caused the error. |
+| `errors` | Optional. Present on validation errors. Each entry has `field` and `message`. |
+
+## How to add an entry
+
+1. Add one base exception per feature in the feature's `service` package. It extends `ApiException` and states its HTTP status, slug, title and client-facing detail. Concrete exceptions extend that base.
+2. Add a row to the table below with the slug, the HTTP status, the title and when the error happens.
+3. The problem `type` becomes `<base-uri>#<slug>`, so the slug matches the anchor `#<slug>` of this section.
+
+## Catalogue
+
+| Slug | Status | Title | When it happens |
+|------|--------|-------|-----------------|

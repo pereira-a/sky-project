@@ -11,3 +11,13 @@ spring:
   threads:
     virtual:
       enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+sky:
+  problems:
+    base-uri: https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md
