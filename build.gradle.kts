@@ -68,3 +68,13 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+tasks.register<Test>("updateOpenApiSpec") {
+    description = "Regenerates docs/api/openapi.yaml from the running application. Needs Docker."
+    group = "documentation"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    filter { includeTestsMatching("*OpenApiSpecIntegrationTest") }
+    systemProperty("sky.openapi.update", "true")
+    outputs.upToDateWhen { false }
+}
