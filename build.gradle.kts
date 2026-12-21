@@ -1,4 +1,5 @@
 import net.ltgt.gradle.errorprone.errorprone
+import java.util.Base64
 
 plugins {
     java
@@ -6,6 +7,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
     id("net.ltgt.errorprone") version "5.2.0"
+    id("org.springdoc.openapi-gradle-plugin") version "2.1.0"
 }
 
 group = "com.pereira-a"
@@ -69,12 +71,15 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-tasks.register<Test>("updateOpenApiSpec") {
-    description = "Regenerates docs/api/openapi.yaml from the running application. Needs Docker."
-    group = "documentation"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    filter { includeTestsMatching("*OpenApiSpecIntegrationTest") }
-    systemProperty("sky.openapi.update", "true")
-    outputs.upToDateWhen { false }
+openApi {
+    apiDocsUrl.set("http://localhost:8080/v3/api-docs.yaml")
+    outputDir.set(layout.projectDirectory.dir("docs/api"))
+    outputFileName.set("openapi.yaml")
+    waitTimeInSeconds.set(120)
+    requestHeaders.set(
+        mapOf(
+            // Local development admin from mise.toml. The password "sky" is documented there.
+            "Authorization" to "Basic " + Base64.getEncoder().encodeToString("sky:sky".toByteArray()),
+        ),
+    )
 }

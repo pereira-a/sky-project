@@ -9,8 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,23 +32,13 @@ class OpenApiSpecIntegrationTest {
     }
 
     @Test
-    @DisabledIfSystemProperty(named = "sky.openapi.update", matches = "true")
     void liveSpec_matchesCommittedFile() throws IOException {
         String committed = Files.exists(SPEC_FILE) ? Files.readString(SPEC_FILE, StandardCharsets.UTF_8) : "";
 
         assertThat(liveSpec())
-                .as("docs/api/openapi.yaml is out of date. Run ./gradlew updateOpenApiSpec and commit the file.")
+                .as("docs/api/openapi.yaml is out of date. Run mise exec -- ./gradlew generateOpenApiDocs and"
+                        + " commit the file.")
                 .isEqualTo(committed);
-    }
-
-    @Test
-    @EnabledIfSystemProperty(named = "sky.openapi.update", matches = "true")
-    void updateCommittedSpec() throws IOException {
-        String liveSpec = liveSpec();
-
-        Files.writeString(SPEC_FILE, liveSpec, StandardCharsets.UTF_8);
-
-        assertThat(Files.readString(SPEC_FILE, StandardCharsets.UTF_8)).isEqualTo(liveSpec);
     }
 
     @Test
