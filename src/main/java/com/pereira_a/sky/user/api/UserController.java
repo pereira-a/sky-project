@@ -26,15 +26,11 @@ public class UserController {
 
     private final UserService userService;
 
-    @Operation(
-            operationId = "createUser",
-            summary = "Create a user",
-            description = "Only the admin can call this operation. It creates a user with a username, email,"
-                    + " password and optional name. It returns the created user without the password,"
-                    + " and a Location header with the URL of the user. Username and email are unique,"
-                    + " ignoring letter case. The admin username is reserved. A taken username gives"
-                    + " 409 with type #username-already-taken. A registered email gives 409 with type"
-                    + " #email-already-registered.")
+    @Operation(operationId = "createUser", summary = "Create a user", description = """
+                    Only the admin can call this operation. It creates a user with a username, email password and
+                    optional name. Username and email are unique, ignoring letter case. A taken username gives 409 with
+                    type #username-already-taken. A registered email gives 409 with type #email-already-registered.
+                    """)
     @ApiResponse(
             responseCode = "201",
             description = "The user was created.",
