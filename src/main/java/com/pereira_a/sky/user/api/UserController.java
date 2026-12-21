@@ -1,0 +1,58 @@
+package com.pereira_a.sky.user.api;
+
+import com.pereira_a.sky.user.service.UserResult;
+import com.pereira_a.sky.user.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
+
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+@Tag(name = "Users", description = "Users of the API. The admin creates users. Each user owns their external projects.")
+public class UserController {
+
+    private final UserService userService;
+
+    @Operation(
+            operationId = "createUser",
+            summary = "Create a user",
+            description = "Only the admin can call this operation. It creates a user with a username, email,"
+                    + " password and optional name. It returns the created user without the password,"
+                    + " and a Location header with the URL of the user. Username and email are unique,"
+                    + " ignoring letter case. The admin username is reserved. A taken username gives"
+                    + " 409 with type #username-already-taken. A registered email gives 409 with type"
+                    + " #email-already-registered.")
+    @ApiResponse(
+            responseCode = "201",
+            description = "The user was created.",
+            headers = @Header(name = "Location", description = "URL of the created user."),
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+    @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
+    @ApiResponse(responseCode = "406", ref = "#/components/responses/NotAcceptable")
+    @ApiResponse(responseCode = "409", ref = "#/components/responses/Conflict")
+    @ApiResponse(responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+    @ApiResponse(responseCode = "500", ref = "#/components/responses/InternalServerError")
+    @PostMapping
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
+        UserResult result = userService.createUser(request.toCommand());
+        URI location = UriComponentsBuilder.fromPath("/api/v1/users/{username}")
+                .buildAndExpand(result.username())
+                .toUri();
+        return ResponseEntity.created(location).body(UserResponse.from(result));
+    }
+}
