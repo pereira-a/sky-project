@@ -37,11 +37,12 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 | One test class | `./gradlew test --tests "*ClassName"` |
 | Integration tests | `./gradlew test --tests "*IntegrationTest"` |
 | Run locally | `mise exec -- ./gradlew bootRun` (loads the env vars from `mise.toml`) |
-| Regenerate OpenAPI spec | `./gradlew updateOpenApiSpec` (needs Docker) |
+| Generate OpenAPI spec | `mise exec -- ./gradlew generateOpenApiDocs` |
 
 **Gate:** `pear-implement` runs format (write), lint and all tests. `pear-verify` runs
 format (check only), lint and all tests. Every gate command must exit 0.
 The test command is required. A pipeline run cannot start without it.
+When the change touches the API spec, `pear-implement` runs `mise exec -- ./gradlew generateOpenApiDocs` before the test command.
 
 ## Testing strategy
 
@@ -106,7 +107,9 @@ The test command is required. A pipeline run cannot start without it.
 
 - Every endpoint is documented in its controller with springdoc annotations: a tag, an `operationId`, a summary, a description that says who can call it, every status it can return, and every DTO field with a description, an example and its constraints.
 - Documentation annotations (`io.swagger..`) are used only in `..api..` packages and in `common.openapi`. `ArchitectureTest` enforces this.
-- `docs/api/openapi.yaml` is generated from the code. Never edit it by hand. Regenerate it with `./gradlew updateOpenApiSpec` and commit it in the same PR as the endpoint change.
+- `docs/api/openapi.yaml` is generated from the code by the springdoc Gradle plugin. Never edit it by hand.
+- Every change to the API spec requires `mise exec -- ./gradlew generateOpenApiDocs` (needs Docker) before the PR is opened. A change to the API spec is a change to a controller mapping or its documentation annotations, a request or response DTO, `OpenApiConfiguration`, or the `springdoc` settings.
+- Commit the generated `docs/api/openapi.yaml` in the same PR as the change. `OpenApiSpecIntegrationTest` always runs and fails while the committed file is out of date.
 - The `openapi.yaml` diff in a PR shows exactly the endpoint changes of that PR.
 - `OpenApiSpecIntegrationTest` fails when the committed spec differs from the code. `OpenApiConventionsTest` fails when an operation breaks the documentation rules.
 

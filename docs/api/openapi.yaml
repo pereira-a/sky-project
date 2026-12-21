@@ -1,0 +1,237 @@
+openapi: 3.1.0
+info:
+  description: "REST API for users and their external projects. Every operation needs\
+    \ HTTP Basic authentication. Errors are RFC 9457 problem details. The problem\
+    \ catalogue lists the problem types: https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md"
+  title: Sky project API
+  version: v1
+servers:
+- description: This server
+  url: /
+security:
+- basicAuth: []
+tags:
+- description: Users of the API. The admin creates users. Each user owns their external
+    projects.
+  name: Users
+paths:
+  /api/v1/users:
+    post:
+      description: |
+        Only the admin can call this operation. It creates a user with a username, email password and
+        optional name. Username and email are unique, ignoring letter case. A taken username gives 409 with
+        type #username-already-taken. A registered email gives 409 with type #email-already-registered.
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: The user was created.
+          headers:
+            Location:
+              description: URL of the created user.
+              style: simple
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Create a user
+      tags:
+      - Users
+components:
+  responses:
+    BadRequest:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ValidationProblem"
+      description: "The request is malformed, has unknown fields or fails validation.\
+        \ The `errors` member lists each invalid field."
+    Conflict:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: The request conflicts with stored data. The `type` member identifies
+        the problem in the problem catalogue.
+    Forbidden:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: The caller does not have the role that the operation needs.
+    InternalServerError:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: An unexpected error occurred.
+    NotAcceptable:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: The client does not accept `application/json`.
+    NotFound:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: "The resource or route does not exist, or belongs to a different\
+        \ user."
+    Unauthorized:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: Credentials are missing or wrong. The response has the `WWW-Authenticate`
+        header.
+    UnsupportedMediaType:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: The request body is not `application/json`.
+  schemas:
+    CreateUserRequest:
+      type: object
+      description: Data for a new user.
+      properties:
+        email:
+          type: string
+          format: email
+          description: "Email address of the new user. It is unique, ignoring letter\
+            \ case."
+          example: alice@example.com
+          maxLength: 200
+          minLength: 0
+        name:
+          type: string
+          description: Name of the new user. Optional.
+          example: Alice Smith
+          maxLength: 120
+          minLength: 0
+        password:
+          type: string
+          description: "Password of the new user, 15 to 64 characters and at most\
+            \ 72 bytes in UTF-8."
+          example: correct-horse-battery
+          maxLength: 64
+          minLength: 15
+        username:
+          type: string
+          description: "Username of the new user. It is unique, ignoring letter case,\
+            \ and never changes."
+          example: alice
+          maxLength: 50
+          minLength: 3
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      required:
+      - email
+      - password
+      - username
+    ProblemDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Human-readable explanation for this occurrence.
+        instance:
+          type: string
+          format: uri-reference
+          description: Request path that caused the error.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        title:
+          type: string
+          description: "Short, human-readable summary of the problem type."
+        type:
+          type: string
+          format: uri
+          description: URI that identifies the problem type.
+      required:
+      - status
+      - title
+      - type
+    UserResponse:
+      type: object
+      description: A user. The response never contains the password.
+      properties:
+        email:
+          type: string
+          description: Email address of the user.
+          example: alice@example.com
+        name:
+          type: string
+          description: "Name of the user, null when not set."
+          example: Alice Smith
+        username:
+          type: string
+          description: Username of the user. It never changes.
+          example: alice
+    ValidationProblem:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Human-readable explanation for this occurrence.
+        errors:
+          type: array
+          description: Each invalid field and its message.
+          items:
+            type: object
+            description: One invalid field and its message.
+            properties:
+              field:
+                type: string
+                description: Name of the invalid field.
+              message:
+                type: string
+                description: Validation message for the field.
+            required:
+            - field
+            - message
+        instance:
+          type: string
+          format: uri-reference
+          description: Request path that caused the error.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        title:
+          type: string
+          description: "Short, human-readable summary of the problem type."
+        type:
+          type: string
+          format: uri
+          description: URI that identifies the problem type.
+      required:
+      - status
+      - title
+      - type
+  securitySchemes:
+    basicAuth:
+      description: HTTP Basic authentication with the username and password.
+      scheme: basic
+      type: http

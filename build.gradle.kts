@@ -1,4 +1,5 @@
 import net.ltgt.gradle.errorprone.errorprone
+import java.util.Base64
 
 plugins {
     java
@@ -6,6 +7,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
     id("net.ltgt.errorprone") version "5.2.0"
+    id("org.springdoc.openapi-gradle-plugin") version "2.1.0"
 }
 
 group = "com.pereira-a"
@@ -28,6 +30,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
     developmentOnly("org.springframework.boot:spring-boot-docker-compose")
@@ -66,4 +69,17 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+openApi {
+    apiDocsUrl.set("http://localhost:8080/v3/api-docs.yaml")
+    outputDir.set(layout.projectDirectory.dir("docs/api"))
+    outputFileName.set("openapi.yaml")
+    waitTimeInSeconds.set(120)
+    requestHeaders.set(
+        mapOf(
+            // Local development admin from mise.toml. The password "sky" is documented there.
+            "Authorization" to "Basic " + Base64.getEncoder().encodeToString("sky:sky".toByteArray()),
+        ),
+    )
 }

@@ -1,0 +1,193 @@
+package com.pereira_a.sky.user.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.pereira_a.sky.common.error.ProblemDetailResponseWriter;
+import com.pereira_a.sky.common.security.CredentialsLookup;
+import com.pereira_a.sky.common.security.SecurityConfiguration;
+import com.pereira_a.sky.fixtures.AdminFixtures;
+import com.pereira_a.sky.fixtures.CreateUserRequestFixtures;
+import com.pereira_a.sky.user.service.CreateUserCommand;
+import com.pereira_a.sky.user.service.EmailAlreadyRegisteredException;
+import com.pereira_a.sky.user.service.UserResult;
+import com.pereira_a.sky.user.service.UserService;
+import com.pereira_a.sky.user.service.UsernameAlreadyTakenException;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResultAssert;
+
+@WebMvcTest(UserController.class)
+@Import({SecurityConfiguration.class, ProblemDetailResponseWriter.class})
+@MockitoBean(types = CredentialsLookup.class)
+@TestPropertySource(properties = {AdminFixtures.USERNAME_PROPERTY, AdminFixtures.PASSWORD_HASH_PROPERTY})
+@WithMockUser(username = AdminFixtures.USERNAME, roles = "ADMIN")
+class UserControllerTest {
+
+    private static final String USERS_PATH = "/api/v1/users";
+    private static final String BASE_URI = "https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md";
+
+    @MockitoBean
+    private UserService userService;
+
+    private final MockMvcTester mvc;
+
+    UserControllerTest(@Autowired MockMvcTester mvc) {
+        this.mvc = mvc;
+    }
+
+    @Test
+    void createUser_asAdmin_returns201WithLocationAndBodyWithoutPassword() {
+        when(userService.createUser(any())).thenReturn(new UserResult("alice", "alice@example.com", "Alice"));
+
+        MvcTestResultAssert result = assertThat(
+                postUser(CreateUserRequestFixtures.aCreateUserRequest().toJson()));
+
+        result.hasStatus(HttpStatus.CREATED).hasContentType(MediaType.APPLICATION_JSON);
+        result.hasHeader(HttpHeaders.LOCATION, "/api/v1/users/alice");
+        result.bodyJson().extractingPath("$.username").asString().isEqualTo("alice");
+        result.bodyJson().extractingPath("$.email").asString().isEqualTo("alice@example.com");
+        result.bodyJson().extractingPath("$.name").asString().isEqualTo("Alice");
+        result.bodyText().doesNotContain("correct-horse-battery").doesNotContain("password");
+    }
+
+    @Test
+    void createUser_withoutName_returnsNullName() {
+        when(userService.createUser(any())).thenReturn(new UserResult("alice", "alice@example.com", null));
+
+        MvcTestResultAssert result = assertThat(postUser(
+                CreateUserRequestFixtures.aCreateUserRequest().without("name").toJson()));
+
+        result.hasStatus(HttpStatus.CREATED).hasContentType(MediaType.APPLICATION_JSON);
+        result.bodyJson().extractingPath("$.name").isNull();
+    }
+
+    @Test
+    void createUser_passesRequestFieldsToService() {
+        when(userService.createUser(any())).thenReturn(new UserResult("alice", "alice@example.com", "Alice"));
+        ArgumentCaptor<CreateUserCommand> command = ArgumentCaptor.forClass(CreateUserCommand.class);
+
+        MvcTestResultAssert result = assertThat(
+                postUser(CreateUserRequestFixtures.aCreateUserRequest().toJson()));
+
+        result.hasStatus(HttpStatus.CREATED).hasContentType(MediaType.APPLICATION_JSON);
+        verify(userService).createUser(command.capture());
+        assertThat(command.getValue())
+                .isEqualTo(CreateUserRequestFixtures.aCreateUserRequest().toCommand());
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidFields")
+    void createUser_withInvalidField_returns400WithOneErrorForThatField(String field, Object value) {
+        CreateUserRequestFixtures request = CreateUserRequestFixtures.aCreateUserRequest();
+        if (value == null) {
+            request.without(field);
+        } else {
+            request.with(field, value);
+        }
+        String password = "password".equals(field) ? (String) value : "correct-horse-battery";
+
+        MvcTestResultAssert result = assertThat(postUser(request.toJson()));
+
+        result.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        result.bodyJson().extractingPath("$.status").isEqualTo(400);
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH);
+        result.bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+        result.bodyJson().extractingPath("$.errors[0].field").asString().isEqualTo(field);
+        if (password != null) {
+            result.bodyText().doesNotContain(password);
+        }
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createUser_withoutCredentials_returns401() {
+        MvcTestResultAssert result = assertThat(
+                postUser(CreateUserRequestFixtures.aCreateUserRequest().toJson()));
+
+        result.hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        result.bodyJson().extractingPath("$.status").isEqualTo(401);
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH);
+    }
+
+    @Test
+    @WithMockUser(username = "bob", roles = "USER")
+    void createUser_asRegularUser_returns403() {
+        MvcTestResultAssert result = assertThat(
+                postUser(CreateUserRequestFixtures.aCreateUserRequest().toJson()));
+
+        result.hasStatus(HttpStatus.FORBIDDEN).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        result.bodyJson().extractingPath("$.status").isEqualTo(403);
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH);
+    }
+
+    @Test
+    void createUser_withTakenUsername_returns409UsernameAlreadyTaken() {
+        when(userService.createUser(any())).thenThrow(new UsernameAlreadyTakenException());
+
+        MvcTestResultAssert result = assertThat(
+                postUser(CreateUserRequestFixtures.aCreateUserRequest().toJson()));
+
+        result.hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#username-already-taken");
+        result.bodyJson().extractingPath("$.status").isEqualTo(409);
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH);
+    }
+
+    @Test
+    void createUser_withRegisteredEmail_returns409EmailAlreadyRegistered() {
+        when(userService.createUser(any())).thenThrow(new EmailAlreadyRegisteredException());
+
+        MvcTestResultAssert result = assertThat(
+                postUser(CreateUserRequestFixtures.aCreateUserRequest().toJson()));
+
+        result.hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#email-already-registered");
+        result.bodyJson().extractingPath("$.status").isEqualTo(409);
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH);
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder postUser(String json) {
+        return mvc.post()
+                .uri(USERS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
+    }
+
+    static Stream<Arguments> invalidFields() {
+        return Stream.of(
+                Arguments.of("username", null),
+                Arguments.of("username", "ab"),
+                Arguments.of("username", "a".repeat(51)),
+                Arguments.of("username", "ali$ce"),
+                Arguments.of("username", "-alice"),
+                Arguments.of("email", null),
+                Arguments.of("email", "not-an-email"),
+                Arguments.of("email", "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + ".dddd.com"),
+                Arguments.of("password", null),
+                Arguments.of("password", "a".repeat(14)),
+                Arguments.of("password", "a".repeat(65)),
+                Arguments.of("password", "é".repeat(37)),
+                Arguments.of("name", "a".repeat(121)));
+    }
+}

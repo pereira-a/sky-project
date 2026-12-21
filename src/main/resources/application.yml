@@ -26,6 +26,12 @@ sky:
       username: ${SKY_ADMIN_USERNAME:}
       password-hash: ${SKY_ADMIN_PASSWORD_HASH:}
 
+springdoc:
+  paths-to-match: /api/**
+  writer-with-order-by-keys: true
+  override-with-generic-response: false
+  default-produces-media-type: application/json
+
 management:
   endpoints:
     web:

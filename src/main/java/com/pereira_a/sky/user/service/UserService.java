@@ -1,0 +1,69 @@
+package com.pereira_a.sky.user.service;
+
+import com.pereira_a.sky.common.security.AdminProperties;
+import com.pereira_a.sky.user.persistence.UserEntity;
+import com.pereira_a.sky.user.persistence.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Creates and manages users.
+ */
+@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private static final String USERNAME_CONSTRAINT = "uk_tb_user_username";
+    private static final String EMAIL_CONSTRAINT = "uk_tb_user_email";
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AdminProperties adminProperties;
+
+    /**
+     * Creates a user with a hashed password.
+     *
+     * @throws UsernameAlreadyTakenException when the username is the admin username in any letter
+     *     case, or when the unique username index rejects the row
+     * @throws EmailAlreadyRegisteredException when the unique email index rejects the row
+     */
+    @Transactional
+    public UserResult createUser(CreateUserCommand command) {
+        if (adminProperties.username().equalsIgnoreCase(command.username())) {
+            throw new UsernameAlreadyTakenException();
+        }
+        UserEntity entity =
+                new UserEntity(command.email(), command.username(), passwordEncoder.encode(command.password()));
+        entity.setName(command.name());
+        try {
+            UserEntity saved = userRepository.saveAndFlush(entity);
+            return new UserResult(saved.getUsername(), saved.getEmail(), saved.getName());
+        } catch (DataIntegrityViolationException ex) {
+            throw translate(ex);
+        }
+    }
+
+    private RuntimeException translate(DataIntegrityViolationException ex) {
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation) {
+                String constraintName = violation.getConstraintName();
+                if (constraintName != null) {
+                    if (USERNAME_CONSTRAINT.equalsIgnoreCase(constraintName)) {
+                        return new UsernameAlreadyTakenException(ex);
+                    }
+                    if (EMAIL_CONSTRAINT.equalsIgnoreCase(constraintName)) {
+                        return new EmailAlreadyRegisteredException(ex);
+                    }
+                }
+                return ex;
+            }
+            cause = cause.getCause();
+        }
+        return ex;
+    }
+}

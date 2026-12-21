@@ -7,6 +7,7 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.pereira_a.sky.common.error.ApiException;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -125,4 +126,12 @@ class ArchitectureTest {
             .resideInAPackage("jakarta.persistence..")
             // Remove allowEmptyShould once the first api class exists.
             .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule swaggerAnnotationsOnlyInApiAndOpenApiConfiguration = noClasses()
+            .that()
+            .resideOutsideOfPackages("..api..", "com.pereira_a.sky.common.openapi..")
+            .should()
+            .dependOnClassesThat(
+                    JavaClass.Predicates.resideInAPackage("io.swagger..").and(JavaClass.Predicates.ANNOTATIONS));
 }
