@@ -2,6 +2,7 @@ package com.pereira_a.sky;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pereira_a.sky.fixtures.AdminFixtures;
 import java.util.Arrays;
 import java.util.List;
 import org.flywaydb.core.Flyway;
@@ -12,9 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
+@TestPropertySource(properties = {AdminFixtures.USERNAME_PROPERTY, AdminFixtures.PASSWORD_HASH_PROPERTY})
 class DatabaseMigrationIntegrationTest {
 
     private final Flyway flyway;
