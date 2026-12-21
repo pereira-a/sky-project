@@ -37,6 +37,7 @@ Backend REST API built for the Sky Java Developer exercise. It manages users and
 | One test class | `./gradlew test --tests "*ClassName"` |
 | Integration tests | `./gradlew test --tests "*IntegrationTest"` |
 | Run locally | `mise exec -- ./gradlew bootRun` (loads the env vars from `mise.toml`) |
+| Regenerate OpenAPI spec | `./gradlew updateOpenApiSpec` (needs Docker) |
 
 **Gate:** `pear-implement` runs format (write), lint and all tests. `pear-verify` runs
 format (check only), lint and all tests. Every gate command must exit 0.
@@ -56,8 +57,10 @@ The test command is required. A pipeline run cannot start without it.
   - Use AssertJ for all assertions. Do not use JUnit `assertEquals`.
   - Never use H2 or another in-memory database. Database tests run against PostgreSQL in Testcontainers.
   - Do not mock repositories in integration tests. Mock them only in service unit tests.
-  - Every controller endpoint has tests for the success case, validation errors, 401 and 403.
-  - Every new error path has a test that asserts the status code and the `ProblemDetail` body.
+  - Tests check the behavior of the feature under change. Do not repeat tests for generic framework behavior in feature tests.
+  - Every controller endpoint has slice tests for: the success case, each of its own validation rules, each domain error it can return, and its role rules (`401` without credentials, `403` for each role that the endpoint does not allow).
+  - Generic behavior has tests in one place for the whole API: malformed JSON, unknown fields, wrong types, `404` for unknown routes, `405`, `406`, `415` and `500` in `GlobalExceptionHandlerTest`; wrong credentials, the `401` body and the Basic challenge in `AuthenticationIntegrationTest`. Change these tests only when the generic behavior changes.
+  - Every new domain error has a test that asserts the status code and the `ProblemDetail` body, including `type`.
 
 ## Code conventions
 
@@ -98,6 +101,14 @@ The test command is required. A pipeline run cannot start without it.
 - **Contracts that must stay compatible:**
   - Public REST API under `/api/v1`, described in `docs/api/`.
   - Database schema in Flyway migrations. Never edit a migration that is already on `main`. Add a new migration.
+
+## API contract
+
+- Every endpoint is documented in its controller with springdoc annotations: a tag, an `operationId`, a summary, a description that says who can call it, every status it can return, and every DTO field with a description, an example and its constraints.
+- Documentation annotations (`io.swagger..`) are used only in `..api..` packages and in `common.openapi`. `ArchitectureTest` enforces this.
+- `docs/api/openapi.yaml` is generated from the code. Never edit it by hand. Regenerate it with `./gradlew updateOpenApiSpec` and commit it in the same PR as the endpoint change.
+- The `openapi.yaml` diff in a PR shows exactly the endpoint changes of that PR.
+- `OpenApiSpecIntegrationTest` fails when the committed spec differs from the code. `OpenApiConventionsTest` fails when an operation breaks the documentation rules.
 
 ## Off-limits paths
 
