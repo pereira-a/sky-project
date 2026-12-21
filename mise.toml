@@ -1,2 +1,7 @@
 [tools]
 java = "21"
+
+[env]
+# Local development only. The admin password is "sky".
+SKY_ADMIN_USERNAME = "sky"
+SKY_ADMIN_PASSWORD_HASH = '{bcrypt}$2a$10$5p331S44Sg53lei80rFa.O7EsBmPhZq3as7zL8lwI7imq8xjQQ82e'
