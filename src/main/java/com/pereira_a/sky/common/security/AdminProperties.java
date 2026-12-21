@@ -12,10 +12,10 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "sky.security.admin")
 public record AdminProperties(
-        @NotBlank(message = "must be set with the SKY_ADMIN_USERNAME environment variable")
+        @NotBlank(message = "must be set")
         String username,
 
-        @NotBlank(message = "must be set with the SKY_ADMIN_PASSWORD_HASH environment variable")
+        @NotBlank(message = "must be set")
         @Pattern(regexp = "^\\{[^{}]+\\}.+$", message = "must start with an encoder id, for example \\{bcrypt\\}")
         String passwordHash) {
 
