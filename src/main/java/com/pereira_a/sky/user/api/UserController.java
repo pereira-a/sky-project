@@ -1,8 +1,10 @@
 package com.pereira_a.sky.user.api;
 
+import com.pereira_a.sky.common.security.Caller;
 import com.pereira_a.sky.user.service.UserResult;
 import com.pereira_a.sky.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,6 +14,8 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -50,5 +54,26 @@ public class UserController {
                 .buildAndExpand(result.username())
                 .toUri();
         return ResponseEntity.created(location).body(UserResponse.from(result));
+    }
+
+    @Operation(operationId = "getUser", summary = "Get a user", description = """
+                    The admin can get any user. A user can get only their own user. The username lookup ignores
+                    letter case. An unknown username, the user of a different caller and the admin username give
+                    404 with type #user-not-found.
+                    """)
+    @ApiResponse(
+            responseCode = "200",
+            description = "The user.",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+    @ApiResponse(responseCode = "406", ref = "#/components/responses/NotAcceptable")
+    @ApiResponse(responseCode = "500", ref = "#/components/responses/InternalServerError")
+    @GetMapping("/{username}")
+    public UserResponse getUser(
+            @Parameter(hidden = true) Caller caller,
+            @PathVariable @Parameter(description = "Username of the user, ignoring letter case.", example = "alice")
+                    String username) {
+        return UserResponse.from(userService.getUser(caller, username));
     }
 }
