@@ -12,8 +12,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "sky.security.admin")
 public record AdminProperties(
-        @NotBlank(message = "must be set")
-        String username,
+        @NotBlank(message = "must be set") String username,
 
         @NotBlank(message = "must be set")
         @Pattern(regexp = "^\\{[^{}]+\\}.+$", message = "must start with an encoder id, for example \\{bcrypt\\}")
