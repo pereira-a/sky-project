@@ -8,11 +8,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.pereira_a.sky.common.security.AdminProperties;
+import com.pereira_a.sky.common.security.Caller;
 import com.pereira_a.sky.fixtures.AdminFixtures;
 import com.pereira_a.sky.fixtures.CreateUserRequestFixtures;
+import com.pereira_a.sky.fixtures.UserFixtures;
 import com.pereira_a.sky.user.persistence.UserEntity;
 import com.pereira_a.sky.user.persistence.UserRepository;
 import java.sql.SQLException;
+import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -123,6 +126,52 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.createUser(
                         CreateUserRequestFixtures.aCreateUserRequest().toCommand()))
                 .isSameAs(violation);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"alice", "ALICE", "Alice"})
+    void getUser_asOwner_withUsernameInAnyCase_returnsUser(String username) {
+        when(userRepository.findByUsername(username)).thenReturn(Optional.of(UserFixtures.aUser().build()));
+
+        UserResult result = userService.getUser(new Caller("alice", false), username);
+
+        assertThat(result).isEqualTo(new UserResult("alice", "alice@example.com", "Alice"));
+    }
+
+    @Test
+    void getUser_asAdmin_returnsAnyUser() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+
+        UserResult result = userService.getUser(new Caller(AdminFixtures.USERNAME, true), "alice");
+
+        assertThat(result).isEqualTo(new UserResult("alice", "alice@example.com", "Alice"));
+    }
+
+    @Test
+    void getUser_asOtherUser_throwsUserNotFoundAndDoesNotReadRepository() {
+        Caller caller = new Caller("bob", false);
+
+        assertThatThrownBy(() -> userService.getUser(caller, "alice"))
+                .isExactlyInstanceOf(UserNotFoundException.class);
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void getUser_withUnknownUsername_throwsUserNotFoundException() {
+        Caller caller = new Caller(AdminFixtures.USERNAME, true);
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getUser(caller, "nobody"))
+                .isExactlyInstanceOf(UserNotFoundException.class);
+    }
+
+    @Test
+    void getUser_returnsResultWithoutPasswordHash() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+
+        UserResult result = userService.getUser(new Caller("alice", false), "alice");
+
+        assertThat(result.toString()).doesNotContain("{bcrypt}fixture-password-hash");
     }
 
     private static DataIntegrityViolationException violation(String constraintName) {
