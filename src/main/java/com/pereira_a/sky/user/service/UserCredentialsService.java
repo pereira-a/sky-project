@@ -7,6 +7,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Looks up stored user credentials in {@code tb_user}.
+ */
 @Service
 @RequiredArgsConstructor
 public class UserCredentialsService implements CredentialsLookup {

@@ -8,6 +8,9 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
+/**
+ * Resolves a controller's {@link Caller} parameter from the authenticated principal.
+ */
 public class CallerArgumentResolver implements HandlerMethodArgumentResolver {
 
     @Override
@@ -15,6 +18,12 @@ public class CallerArgumentResolver implements HandlerMethodArgumentResolver {
         return Caller.class.equals(parameter.getParameterType());
     }
 
+    /**
+     * Returns the caller for the authenticated principal, with {@code admin} true when the principal
+     * has {@code ROLE_ADMIN}.
+     *
+     * @throws IllegalStateException when the request has no authenticated principal
+     */
     @Override
     public Caller resolveArgument(
             MethodParameter parameter,

@@ -10,6 +10,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 
+/**
+ * Writes a {@code 403} problem detail when an authenticated caller lacks the required role.
+ */
 @RequiredArgsConstructor
 public class ProblemAccessDeniedHandler implements AccessDeniedHandler {
 

@@ -11,6 +11,10 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
+/**
+ * Sets the {@code WWW-Authenticate} Basic challenge and writes a {@code 401} problem detail when
+ * authentication is missing or fails.
+ */
 @RequiredArgsConstructor
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
