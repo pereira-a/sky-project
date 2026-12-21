@@ -21,3 +21,16 @@ spring:
 sky:
   problems:
     base-uri: https://github.com/pereira-a/sky-project/blob/main/docs/api/problems.md
+  security:
+    admin:
+      username: ${SKY_ADMIN_USERNAME:}
+      password-hash: ${SKY_ADMIN_PASSWORD_HASH:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
