@@ -207,10 +207,7 @@ class UserControllerTest {
         result.bodyJson().extractingPath("$.title").asString().isEqualTo("User not found");
         result.bodyJson().extractingPath("$.status").isEqualTo(404);
         result.bodyJson().extractingPath("$.detail").asString().isEqualTo("The user does not exist.");
-        result.bodyJson()
-                .extractingPath("$.instance")
-                .asString()
-                .isEqualTo(USERS_PATH + "/alice");
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH + "/alice");
     }
 
     @Test

@@ -131,7 +131,8 @@ class UserServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"alice", "ALICE", "Alice"})
     void getUser_asOwner_withUsernameInAnyCase_returnsUser(String username) {
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(UserFixtures.aUser().build()));
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(UserFixtures.aUser().build()));
 
         UserResult result = userService.getUser(new Caller("alice", false), username);
 
@@ -140,7 +141,8 @@ class UserServiceTest {
 
     @Test
     void getUser_asAdmin_returnsAnyUser() {
-        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+        when(userRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(UserFixtures.aUser().build()));
 
         UserResult result = userService.getUser(new Caller(AdminFixtures.USERNAME, true), "alice");
 
@@ -151,8 +153,7 @@ class UserServiceTest {
     void getUser_asOtherUser_throwsUserNotFoundAndDoesNotReadRepository() {
         Caller caller = new Caller("bob", false);
 
-        assertThatThrownBy(() -> userService.getUser(caller, "alice"))
-                .isExactlyInstanceOf(UserNotFoundException.class);
+        assertThatThrownBy(() -> userService.getUser(caller, "alice")).isExactlyInstanceOf(UserNotFoundException.class);
         verifyNoInteractions(userRepository);
     }
 
@@ -167,7 +168,8 @@ class UserServiceTest {
 
     @Test
     void getUser_returnsResultWithoutPasswordHash() {
-        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+        when(userRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(UserFixtures.aUser().build()));
 
         UserResult result = userService.getUser(new Caller("alice", false), "alice");
 
