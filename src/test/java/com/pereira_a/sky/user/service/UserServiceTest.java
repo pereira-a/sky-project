@@ -3,6 +3,7 @@ package com.pereira_a.sky.user.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -164,6 +165,26 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.getUser(caller, "nobody"))
                 .isExactlyInstanceOf(UserNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"alice", "ALICE", "Alice"})
+    void deleteUser_withUsernameInAnyCase_deletesUser(String username) {
+        UserEntity user = UserFixtures.aUser().build();
+        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
+
+        userService.deleteUser(username);
+
+        verify(userRepository).delete(user);
+    }
+
+    @Test
+    void deleteUser_withUnknownUsername_throwsUserNotFoundAndDeletesNothing() {
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.deleteUser("nobody"))
+                .isExactlyInstanceOf(UserNotFoundException.class);
+        verify(userRepository, never()).delete(any(UserEntity.class));
     }
 
     @Test
