@@ -3,6 +3,7 @@ package com.pereira_a.sky.user.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -220,6 +221,58 @@ class UserControllerTest {
         verifyNoInteractions(userService);
     }
 
+    @Test
+    void deleteUser_asAdmin_returns204WithEmptyBody() {
+        MvcTestResultAssert result = assertThat(deleteUser("alice"));
+
+        result.hasStatus(HttpStatus.NO_CONTENT);
+        result.bodyText().isEmpty();
+    }
+
+    @Test
+    void deleteUser_passesPathUsernameToService() {
+        MvcTestResultAssert result = assertThat(deleteUser("ALICE"));
+
+        result.hasStatus(HttpStatus.NO_CONTENT);
+        verify(userService).deleteUser("ALICE");
+    }
+
+    @Test
+    void deleteUser_whenUserNotFound_returns404UserNotFound() {
+        doThrow(new UserNotFoundException()).when(userService).deleteUser(any());
+
+        MvcTestResultAssert result = assertThat(deleteUser("alice"));
+
+        result.hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#user-not-found");
+        result.bodyJson().extractingPath("$.title").asString().isEqualTo("User not found");
+        result.bodyJson().extractingPath("$.status").isEqualTo(404);
+        result.bodyJson().extractingPath("$.detail").asString().isEqualTo("The user does not exist.");
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH + "/alice");
+    }
+
+    @Test
+    @WithAnonymousUser
+    void deleteUser_withoutCredentials_returns401() {
+        MvcTestResultAssert result = assertThat(deleteUser("alice"));
+
+        result.hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    @WithMockUser(username = "bob", roles = "USER")
+    void deleteUser_asRegularUser_returns403() {
+        MvcTestResultAssert result = assertThat(deleteUser("alice"));
+
+        result.hasStatus(HttpStatus.FORBIDDEN).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        result.bodyJson().extractingPath("$.status").isEqualTo(403);
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH + "/alice");
+        verifyNoInteractions(userService);
+    }
+
     private MockMvcTester.MockMvcRequestBuilder postUser(String json) {
         return mvc.post()
                 .uri(USERS_PATH)
@@ -229,6 +282,10 @@ class UserControllerTest {
 
     private MockMvcTester.MockMvcRequestBuilder getUser(String username) {
         return mvc.get().uri(USERS_PATH + "/" + username);
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder deleteUser(String username) {
+        return mvc.delete().uri(USERS_PATH + "/" + username);
     }
 
     static Stream<Arguments> invalidFields() {

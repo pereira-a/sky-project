@@ -65,6 +65,17 @@ public class UserService {
                 .orElseThrow(UserNotFoundException::new);
     }
 
+    /**
+     * Deletes a user. The database deletes the external projects of the user.
+     *
+     * @throws UserNotFoundException when no user has the username, ignoring letter case
+     */
+    @Transactional
+    public void deleteUser(String username) {
+        UserEntity user = userRepository.findByUsername(username).orElseThrow(UserNotFoundException::new);
+        userRepository.delete(user);
+    }
+
     private RuntimeException translate(DataIntegrityViolationException ex) {
         Throwable cause = ex.getCause();
         while (cause != null) {

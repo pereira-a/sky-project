@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -75,5 +76,27 @@ public class UserController {
             @PathVariable @Parameter(description = "Username of the user, ignoring letter case.", example = "alice")
                     String username) {
         return UserResponse.from(userService.getUser(caller, username));
+    }
+
+    @Operation(operationId = "deleteUser", summary = "Delete a user", description = """
+                    Only the admin can call this operation. A regular user gets 403, also for their own user and for an
+                    unknown username. The operation deletes the user and all external projects of the user. The username
+                    lookup ignores letter case. An unknown username, a deleted user and the admin username give 404 with
+                    type #user-not-found.
+                    """)
+    @ApiResponse(
+            responseCode = "204",
+            description = "The user and the external projects of the user were deleted.",
+            content = @Content)
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+    @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+    @ApiResponse(responseCode = "500", ref = "#/components/responses/InternalServerError")
+    @DeleteMapping("/{username}")
+    public ResponseEntity<Void> deleteUser(
+            @PathVariable @Parameter(description = "Username of the user, ignoring letter case.", example = "alice")
+                    String username) {
+        userService.deleteUser(username);
+        return ResponseEntity.noContent().build();
     }
 }
