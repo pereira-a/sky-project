@@ -235,3 +235,19 @@ This also let me try different models in different phases. Mostly, I used cheape
 The artifacts of every task run through the pipeline (ingest, research, plan, implement, verify and PR) are normally local files. For this project I published them in the [`sdlc-workfile-showcase`](https://github.com/pereira-a/sky-project/tree/sdlc-workfile-showcase/.agents/work) branch. I recommend analyzing the artifacts in there to understand how the process ran, they are a faithful representation of the process, and you can also check my interactions with the agents recorded in the changelogs.
 
 Additionally, each task also has its own [pull request](https://github.com/pereira-a/sky-project/pulls?q=is%3Apr) that you can also view.
+
+Each task is identified by a Txx id. And you can find the artifacts of each task in the `sdlc-workfile-showcase` branch, under `.agents/work/Txx/`. Each task has a spec.md (a verbatim copy of the task file in my obsidian vault), and the artifacts of each phase of the pipeline. For each task you can also view the pull request that was created for it.
+
+| Task | Work |
+| --- | --- |
+| [T01](https://github.com/pereira-a/sky-project/pull/1) | Bootstrap the project and its quality gates |
+| [T04](https://github.com/pereira-a/sky-project/pull/2) | Database schema and Flyway migrations |
+| [T05](https://github.com/pereira-a/sky-project/pull/3) | JPA entities and repositories |
+| [T06](https://github.com/pereira-a/sky-project/pull/4) | Error handling with Problem Details |
+| [T07](https://github.com/pereira-a/sky-project/pull/5) | HTTP Basic authentication and roles |
+| [T08](https://github.com/pereira-a/sky-project/pull/6) | Create user |
+| [T09](https://github.com/pereira-a/sky-project/pull/7) | Retrieve user |
+| [T10](https://github.com/pereira-a/sky-project/pull/8) | Delete user |
+| [T11](https://github.com/pereira-a/sky-project/pull/9) | Add an external project |
+| [T12](https://github.com/pereira-a/sky-project/pull/10) | List external projects |
+| [T14](https://github.com/pereira-a/sky-project/pull/11) | Dockerfile |
