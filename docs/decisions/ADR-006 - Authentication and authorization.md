@@ -1,6 +1,6 @@
 ## Context and Problem Statement
 
-The brief asks for at least basic auth. ADR-007 addresses users by username, answers `404` when a caller asks for another user's resources, and keeps `403` for operations that need a role. Only the admin creates users, and the admin can act on any user. Every other account is a regular user.
+The brief asks for at least basic auth. ADR-007 addresses users by username, answers `404` when a caller asks for another user's resources, and keeps `403` for operations that need a role. Only the admin creates and deletes users, and the admin can act on any user. Every other account is a regular user.
 
 How does a request get authenticated, how are passwords stored and checked, and how does the application tell an admin from a regular user?
 
@@ -16,9 +16,9 @@ Constraints:
 
 Functional requirements:
 
-- **FR-1** The admin creates users. A user reads, updates and deletes their own user.
+- **FR-1** The admin creates and deletes users. A user reads and updates their own user.
 - **FR-2** A user adds and lists their own external projects.
-- **FR-3** One admin creates users and acts on any user and their external projects. There is exactly one admin, and no API creates or promotes admins.
+- **FR-3** There is exactly one admin, and no API creates or promotes admins.
 
 Non-functional requirements:
 
@@ -79,8 +79,8 @@ Chosen options: "A1", "B1", "C1" and "D1".
 ### Authorization rules
 
 - Only the health endpoint is open. Everything else needs authentication.
-- Endpoints for the admin only, `POST /api/v1/users` and listing all users, require `ROLE_ADMIN` in the filter chain. A regular user gets `403`.
-- For every path with `{username}`, the service checks the caller: the admin, or the user whose username matches, ignoring case. Anyone else gets the feature's not-found exception, so the response equals a missing user.
+- Endpoints for the admin only, `POST /api/v1/users`, listing all users and `DELETE /api/v1/users/{username}`, require `ROLE_ADMIN` in the filter chain. A regular user gets `403`.
+- For every path with `{username}` that a regular user may call, the service checks the caller: the admin, or the user whose username matches, ignoring case. Anyone else gets the feature's not-found exception, so the response equals a missing user. Admin-only operations such as `DELETE /api/v1/users/{username}` are enforced in the filter chain, so their service methods take no `Caller`.
 - Authorization always checks the role. Code never compares a username with the admin username.
 
 ### Concretely
@@ -93,7 +93,7 @@ Chosen options: "A1", "B1", "C1" and "D1".
 - The admin is not a row in the user table. It has no user resource and no external projects. Creating a user with the admin username, in any case, returns `409`, the same as any taken username.
 - There is no self-registration. A new user gets their username and initial password from the admin.
 - Changing the admin password means a new hash in the environment and a restart.
-- Controllers build a `Caller` record (username, admin flag) from the authenticated principal and pass it to the service. Services do not depend on Spring Security types.
+- Controllers build a `Caller` record (username, admin flag) from the authenticated principal and pass it to the service methods that a regular user may call. Services do not depend on Spring Security types.
 - Regular users are loaded through the user service, never through the user repository from outside the feature.
 
 ### Consequences
@@ -107,7 +107,7 @@ Chosen options: "A1", "B1", "C1" and "D1".
 - Bad, because every request runs a bcrypt check, so each authenticated request costs a password hash (NFR-5).
 - Bad, because Basic sends the password on every request in a reversible encoding. Any deployment outside a local machine needs TLS (NFR-1).
 - Bad, because browsers resend Basic credentials automatically, so a browser client would be exposed to CSRF. The API targets non-browser clients, accepts only `application/json` bodies and has no CORS rules, which blocks cross-site forms and cross-origin JSON calls (NFR-1).
-- Bad, because every service method that takes a username must check the caller. A missing check is a broken object level authorization bug, and only tests and review catch it (NFR-1, NFR-4).
+- Bad, because every service method with a username that a regular user can reach must check the caller. A missing check is a broken object level authorization bug, and only tests and review catch it (NFR-1, NFR-4). Admin-only operations rely on the filter-chain rule instead of a service check.
 - Bad, because the admin chooses each new user's initial password, and nothing forces the user to change it (NFR-1).
 - Bad, because there is no logout, lockout or rate limit. A client stops sending credentials to log out, and brute force protection is out of scope (NFR-1).
 
@@ -117,13 +117,14 @@ Chosen options: "A1", "B1", "C1" and "D1".
 - A wrong password and an unknown username return identical `401` responses.
 - A regular user requesting another user gets a `404` identical to an unknown username. The admin gets `200` on the same request.
 - `POST /api/v1/users` returns `401` without credentials, `403` for a regular user and `201` for the admin.
+- `DELETE /api/v1/users/{username}` returns `401` without credentials, `403` for a regular user (including for their own user) and `204` for the admin when the user exists.
 - A regular user calling any other admin-only endpoint gets `403`.
 - The admin creating a user stores a hash that starts with `{bcrypt}`, and no response contains the password or the hash.
 - Passwords of 14 characters and of 73 bytes are rejected with `400`.
 - The admin creating a user with the admin username in any case gets `409`.
 - No response sets a cookie.
 - The application fails to start when either admin variable is missing.
-- Code review checks that every service method with a username parameter checks the caller.
+- Code review checks that every service method with a username parameter that a regular user can reach checks the caller, and that every admin-only operation is enforced in the filter chain.
 
 ## Pros and Cons of the Options
 
