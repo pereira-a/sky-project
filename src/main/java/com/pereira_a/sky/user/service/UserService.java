@@ -66,6 +66,19 @@ public class UserService {
     }
 
     /**
+     * Returns the internal id of a user, for other services. The id never leaves the service layer.
+     *
+     * @throws UserNotFoundException when no user has the username, ignoring letter case
+     */
+    @Transactional(readOnly = true)
+    public long getUserId(String username) {
+        return userRepository
+                .findByUsername(username)
+                .map(UserEntity::getId)
+                .orElseThrow(UserNotFoundException::new);
+    }
+
+    /**
      * Deletes a user. The database deletes the external projects of the user.
      *
      * @throws UserNotFoundException when no user has the username, ignoring letter case
