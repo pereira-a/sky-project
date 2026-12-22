@@ -72,7 +72,8 @@ class ExternalProjectServiceTest {
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         caller,
                         "alice",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isExactlyInstanceOf(UserNotFoundException.class);
         verifyNoInteractions(userService, externalProjectRepository);
     }
@@ -85,7 +86,8 @@ class ExternalProjectServiceTest {
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         caller,
                         "nobody",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isExactlyInstanceOf(UserNotFoundException.class);
         verifyNoInteractions(externalProjectRepository);
     }
@@ -98,7 +100,8 @@ class ExternalProjectServiceTest {
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         caller,
                         username,
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isExactlyInstanceOf(UserNotFoundException.class);
         verifyNoInteractions(userService, externalProjectRepository);
     }
@@ -107,12 +110,14 @@ class ExternalProjectServiceTest {
     void addExternalProject_withUniqueConstraintViolation_throwsExternalProjectAlreadyExists() {
         DataIntegrityViolationException violation = violation(USER_EXTERNAL_ID_CONSTRAINT);
         when(userService.getUserId("alice")).thenReturn(7L);
-        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class))).thenThrow(violation);
+        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class)))
+                .thenThrow(violation);
 
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         new Caller("alice", false),
                         "alice",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isInstanceOfSatisfying(
                         ExternalProjectAlreadyExistsException.class,
                         exception -> assertThat(exception.getCause()).isSameAs(violation));
@@ -122,12 +127,14 @@ class ExternalProjectServiceTest {
     void addExternalProject_withForeignKeyViolation_throwsUserNotFound() {
         DataIntegrityViolationException violation = violation(USER_FOREIGN_KEY);
         when(userService.getUserId("alice")).thenReturn(7L);
-        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class))).thenThrow(violation);
+        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class)))
+                .thenThrow(violation);
 
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         new Caller("alice", false),
                         "alice",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isInstanceOfSatisfying(
                         UserNotFoundException.class,
                         exception -> assertThat(exception.getCause()).isSameAs(violation));
@@ -137,12 +144,14 @@ class ExternalProjectServiceTest {
     void addExternalProject_withOtherConstraintViolation_rethrowsSameException() {
         DataIntegrityViolationException violation = violation("other_constraint");
         when(userService.getUserId("alice")).thenReturn(7L);
-        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class))).thenThrow(violation);
+        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class)))
+                .thenThrow(violation);
 
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         new Caller("alice", false),
                         "alice",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isSameAs(violation);
     }
 
@@ -150,12 +159,14 @@ class ExternalProjectServiceTest {
     void addExternalProject_withViolationWithoutConstraintName_rethrowsSameException() {
         DataIntegrityViolationException violation = new DataIntegrityViolationException("other");
         when(userService.getUserId("alice")).thenReturn(7L);
-        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class))).thenThrow(violation);
+        when(externalProjectRepository.saveAndFlush(any(ExternalProjectEntity.class)))
+                .thenThrow(violation);
 
         assertThatThrownBy(() -> externalProjectService.addExternalProject(
                         new Caller("alice", false),
                         "alice",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand()))
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand()))
                 .isSameAs(violation);
     }
 

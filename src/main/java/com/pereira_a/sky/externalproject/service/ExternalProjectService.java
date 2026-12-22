@@ -33,8 +33,7 @@ public class ExternalProjectService {
      *     external id
      */
     @Transactional
-    public ExternalProjectResult addExternalProject(
-            Caller caller, String username, AddExternalProjectCommand command) {
+    public ExternalProjectResult addExternalProject(Caller caller, String username, AddExternalProjectCommand command) {
         if (!caller.isSelf(username)) {
             throw new UserNotFoundException();
         }

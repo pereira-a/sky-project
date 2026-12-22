@@ -41,8 +41,7 @@ class AddExternalProjectIntegrationTest {
     private final RestTestClient client;
     private final JdbcClient jdbcClient;
 
-    AddExternalProjectIntegrationTest(
-            @Autowired RestTestClient client, @Autowired JdbcClient jdbcClient) {
+    AddExternalProjectIntegrationTest(@Autowired RestTestClient client, @Autowired JdbcClient jdbcClient) {
         this.client = client;
         this.jdbcClient = jdbcClient;
     }
@@ -55,7 +54,8 @@ class AddExternalProjectIntegrationTest {
     @Test
     void user_addsProjectToOwnUser_storesRowWithUserId() {
         createUser("alice", "alice@example.com");
-        String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
+        String json =
+                AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
 
         addProject("alice", "alice", DEFAULT_PASSWORD, json)
                 .expectStatus()
@@ -76,7 +76,8 @@ class AddExternalProjectIntegrationTest {
     @ValueSource(strings = {"alice", "nobody", AdminFixtures.USERNAME})
     void admin_gets403_andNothingIsSaved(String pathUsername) {
         createUser("alice", "alice@example.com");
-        String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
+        String json =
+                AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
 
         addProject(pathUsername, AdminFixtures.USERNAME, AdminFixtures.PASSWORD, json)
                 .expectStatus()
@@ -90,7 +91,8 @@ class AddExternalProjectIntegrationTest {
     @Test
     void sameExternalIdTwice_returns201Then409() {
         createUser("alice", "alice@example.com");
-        String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
+        String json =
+                AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
 
         addProject("alice", "alice", DEFAULT_PASSWORD, json).expectStatus().isCreated();
         addProject("alice", "alice", DEFAULT_PASSWORD, json)
@@ -105,7 +107,8 @@ class AddExternalProjectIntegrationTest {
     void twoUsers_canAddSameExternalId() {
         createUser("alice", "alice@example.com");
         createUser("bob", "bob@example.com");
-        String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
+        String json =
+                AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
 
         addProject("alice", "alice", DEFAULT_PASSWORD, json).expectStatus().isCreated();
         addProject("bob", "bob", DEFAULT_PASSWORD, json).expectStatus().isCreated();
@@ -120,7 +123,8 @@ class AddExternalProjectIntegrationTest {
                         "alice",
                         "alice",
                         DEFAULT_PASSWORD,
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson())
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toJson())
                 .expectStatus()
                 .isCreated();
         addProject(
@@ -139,7 +143,8 @@ class AddExternalProjectIntegrationTest {
     void user_addingToOtherUser_gets404SameAsUnknownUsername_andNothingIsSaved() {
         createUser("alice", "alice@example.com");
         createUser("bob", "bob@example.com");
-        String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
+        String json =
+                AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
 
         Map<String, Object> otherUser = addProject("alice", "bob", DEFAULT_PASSWORD, json)
                 .expectStatus()
@@ -168,7 +173,8 @@ class AddExternalProjectIntegrationTest {
         client.post()
                 .uri(USERS_PATH + "/alice/external-projects")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson())
+                .body(AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                        .toJson())
                 .exchange()
                 .expectStatus()
                 .isUnauthorized()
@@ -183,7 +189,8 @@ class AddExternalProjectIntegrationTest {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
         try {
-            String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson();
+            String json = AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                    .toJson();
             Future<Integer> first = executor.submit(() -> addAfterStart(start, json));
             Future<Integer> second = executor.submit(() -> addAfterStart(start, json));
             start.countDown();
@@ -216,8 +223,7 @@ class AddExternalProjectIntegrationTest {
         response.expectStatus().isCreated();
     }
 
-    private RestTestClient.ResponseSpec addProject(
-            String pathUsername, String username, String password, String json) {
+    private RestTestClient.ResponseSpec addProject(String pathUsername, String username, String password, String json) {
         return client.post()
                 .uri(USERS_PATH + "/" + pathUsername + "/external-projects")
                 .headers(headers -> headers.setBasicAuth(username, password))

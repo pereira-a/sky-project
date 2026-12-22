@@ -211,8 +211,7 @@ class UserServiceTest {
     void getUserId_withUnknownUsername_throwsUserNotFoundException() {
         when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.getUserId("nobody"))
-                .isExactlyInstanceOf(UserNotFoundException.class);
+        assertThatThrownBy(() -> userService.getUserId("nobody")).isExactlyInstanceOf(UserNotFoundException.class);
     }
 
     private static DataIntegrityViolationException violation(String constraintName) {

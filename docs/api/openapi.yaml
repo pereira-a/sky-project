@@ -14,6 +14,9 @@ tags:
 - description: Users of the API. The admin creates users. Each user owns their external
     projects.
   name: Users
+- description: External projects of a user. A user adds external projects to their
+    own user. The externalId identifies a project of a user.
+  name: External projects
 paths:
   /api/v1/users:
     post:
@@ -118,6 +121,60 @@ paths:
       summary: Get a user
       tags:
       - Users
+  /api/v1/users/{username}/external-projects:
+    post:
+      description: |
+        Only a user can call this operation, and only for their own user. The admin gets 403 for any
+        username. The username lookup ignores letter case. The externalId is unique per user and is
+        compared with letter case. Another user, an unknown username and the admin username give 404
+        with type #user-not-found. An externalId that the user already has gives 409 with type
+        #external-project-already-exists.
+      operationId: addExternalProject
+      parameters:
+      - description: "Username of the user, ignoring letter case. It must be the username\
+          \ of the caller."
+        example: alice
+        in: path
+        name: username
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddExternalProjectRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalProjectResponse"
+          description: The external project was added.
+          headers:
+            Location:
+              description: URL of the added external project.
+              style: simple
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Add an external project
+      tags:
+      - External projects
 components:
   responses:
     BadRequest:
@@ -173,6 +230,27 @@ components:
             $ref: "#/components/schemas/ProblemDetail"
       description: The request body is not `application/json`.
   schemas:
+    AddExternalProjectRequest:
+      type: object
+      description: Data for a new external project.
+      properties:
+        externalId:
+          type: string
+          description: "Identifier of the project in the external system, 1 to 200\
+            \ characters and not blank. It is unique per user and compared with letter\
+            \ case."
+          example: sky-project
+          maxLength: 200
+          minLength: 0
+        name:
+          type: string
+          description: "Name of the project, 1 to 120 characters and not blank."
+          example: Sky project
+          maxLength: 120
+          minLength: 0
+      required:
+      - externalId
+      - name
     CreateUserRequest:
       type: object
       description: Data for a new user.
@@ -210,6 +288,19 @@ components:
       - email
       - password
       - username
+    ExternalProjectResponse:
+      type: object
+      description: An external project of a user.
+      properties:
+        externalId:
+          type: string
+          description: Identifier of the project in the external system. It is unique
+            per user.
+          example: sky-project
+        name:
+          type: string
+          description: Name of the project.
+          example: Sky project
     ProblemDetail:
       type: object
       properties:

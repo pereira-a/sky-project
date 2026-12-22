@@ -72,10 +72,7 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public long getUserId(String username) {
-        return userRepository
-                .findByUsername(username)
-                .map(UserEntity::getId)
-                .orElseThrow(UserNotFoundException::new);
+        return userRepository.findByUsername(username).map(UserEntity::getId).orElseThrow(UserNotFoundException::new);
     }
 
     /**

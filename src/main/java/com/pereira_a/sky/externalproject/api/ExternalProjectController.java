@@ -43,9 +43,10 @@ public class ExternalProjectController {
             responseCode = "201",
             description = "The external project was added.",
             headers = @Header(name = "Location", description = "URL of the added external project."),
-            content = @Content(
-                    mediaType = "application/json",
-                    schema = @Schema(implementation = ExternalProjectResponse.class)))
+            content =
+                    @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExternalProjectResponse.class)))
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
     @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
@@ -64,8 +65,7 @@ public class ExternalProjectController {
                             example = "alice")
                     String username,
             @Valid @RequestBody AddExternalProjectRequest request) {
-        ExternalProjectResult result =
-                externalProjectService.addExternalProject(caller, username, request.toCommand());
+        ExternalProjectResult result = externalProjectService.addExternalProject(caller, username, request.toCommand());
         URI location = UriComponentsBuilder.fromPath("/api/v1/users/{username}/external-projects/{externalId}")
                 .encode()
                 .buildAndExpand(username, result.externalId())

@@ -13,7 +13,8 @@ public record ExternalProjectResponse(
                 example = "sky-project")
         String externalId,
 
-        @Schema(description = "Name of the project.", example = "Sky project") String name) {
+        @Schema(description = "Name of the project.", example = "Sky project")
+        String name) {
 
     public static ExternalProjectResponse from(ExternalProjectResult result) {
         return new ExternalProjectResponse(result.externalId(), result.name());

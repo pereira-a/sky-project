@@ -101,7 +101,8 @@ class ExternalProjectControllerTest {
                 .addExternalProject(
                         new Caller("alice", false),
                         "ALICE",
-                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toCommand());
+                        AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
+                                .toCommand());
     }
 
     @Test
@@ -128,7 +129,8 @@ class ExternalProjectControllerTest {
             request.with(field, value);
         }
 
-        MvcTestResultAssert result = assertThat(postProject(PROJECTS_PATH, MediaType.APPLICATION_JSON, request.toJson()));
+        MvcTestResultAssert result =
+                assertThat(postProject(PROJECTS_PATH, MediaType.APPLICATION_JSON, request.toJson()));
 
         result.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
@@ -193,10 +195,7 @@ class ExternalProjectControllerTest {
                 AddExternalProjectRequestFixtures.anAddExternalProjectRequest().toJson()));
 
         result.hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
-        result.bodyJson()
-                .extractingPath("$.type")
-                .asString()
-                .isEqualTo(BASE_URI + "#external-project-already-exists");
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#external-project-already-exists");
         result.bodyJson().extractingPath("$.title").asString().isEqualTo("External project already exists");
         result.bodyJson()
                 .extractingPath("$.detail")
