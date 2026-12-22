@@ -11,12 +11,12 @@ servers:
 security:
 - basicAuth: []
 tags:
+- description: External projects of a user. An external project links a user to a
+    project in an external system. The externalId identifies a project of a user.
+  name: External projects
 - description: Users of the API. The admin creates users. Each user owns their external
     projects.
   name: Users
-- description: External projects of a user. A user adds external projects to their
-    own user. The externalId identifies a project of a user.
-  name: External projects
 paths:
   /api/v1/users:
     post:
@@ -122,6 +122,40 @@ paths:
       tags:
       - Users
   /api/v1/users/{username}/external-projects:
+    get:
+      description: |
+        Any authenticated caller can call this operation. The admin can list the external projects of any
+        user. A user can list only their own external projects. The username lookup ignores letter case.
+        The items are ordered by externalId, ascending. An empty items array means that the user has no
+        external projects. An unknown username, the user of a different caller and the admin username
+        give 404 with type #user-not-found.
+      operationId: listExternalProjects
+      parameters:
+      - description: "Username of the user, ignoring letter case."
+        example: alice
+        in: path
+        name: username
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalProjectList"
+          description: The external projects of the user.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: List the external projects of a user
+      tags:
+      - External projects
     post:
       description: |
         Only a user can call this operation, and only for their own user. The admin gets 403 for any
@@ -288,6 +322,19 @@ components:
       - email
       - password
       - username
+    ExternalProjectList:
+      type: object
+      description: The external projects of a user.
+      properties:
+        items:
+          type: array
+          description: "External projects of the user, ordered by externalId, ascending.\
+            \ The array is empty when the user has no external projects."
+          examples:
+          - - externalId: sky-project
+              name: Sky project
+          items:
+            $ref: "#/components/schemas/ExternalProjectResponse"
     ExternalProjectResponse:
       type: object
       description: An external project of a user.

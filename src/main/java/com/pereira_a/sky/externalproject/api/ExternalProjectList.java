@@ -15,7 +15,7 @@ public record ExternalProjectList(
                         @Schema(
                                 description = "External projects of the user, ordered by externalId, ascending."
                                         + " The array is empty when the user has no external projects.",
-                                example = "[{\"externalId\": \"sky-project\", \"name\": \"Sky project\"}]"))
+                                examples = "[{\"externalId\": \"sky-project\", \"name\": \"Sky project\"}]"))
         List<ExternalProjectResponse> items) {
 
     public static ExternalProjectList from(List<ExternalProjectResult> results) {
