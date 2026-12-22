@@ -71,6 +71,11 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+// The Dockerfile copies this file name.
+tasks.bootJar {
+    archiveFileName = "application.jar"
+}
+
 openApi {
     apiDocsUrl.set("http://localhost:8080/v3/api-docs.yaml")
     outputDir.set(layout.projectDirectory.dir("docs/api"))

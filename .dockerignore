@@ -1,0 +1,3 @@
+# Allowlist: the build context contains only the jars in build/libs.
+*
+!build/libs/*.jar
