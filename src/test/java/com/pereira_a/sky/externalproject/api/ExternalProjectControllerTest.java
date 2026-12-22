@@ -16,6 +16,7 @@ import com.pereira_a.sky.externalproject.service.ExternalProjectService;
 import com.pereira_a.sky.fixtures.AddExternalProjectRequestFixtures;
 import com.pereira_a.sky.fixtures.AdminFixtures;
 import com.pereira_a.sky.user.service.UserNotFoundException;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -204,8 +205,72 @@ class ExternalProjectControllerTest {
         result.bodyJson().extractingPath("$.instance").asString().isEqualTo(PROJECTS_PATH);
     }
 
+    @Test
+    void listExternalProjects_returns200WithItemsWithoutIds() {
+        when(externalProjectService.listExternalProjects(any(), any()))
+                .thenReturn(List.of(
+                        new ExternalProjectResult("a-project", "A project"),
+                        new ExternalProjectResult("b-project", "B project")));
+
+        MvcTestResultAssert result = assertThat(getProjects(PROJECTS_PATH));
+
+        result.hasStatus(HttpStatus.OK).hasContentType(MediaType.APPLICATION_JSON);
+        result.bodyJson().extractingPath("$").asMap().containsOnlyKeys("items");
+        result.bodyJson().extractingPath("$.items").asArray().hasSize(2);
+        result.bodyJson().extractingPath("$.items[0]").asMap().containsOnlyKeys("externalId", "name");
+        result.bodyJson().extractingPath("$.items[0].externalId").asString().isEqualTo("a-project");
+        result.bodyJson().extractingPath("$.items[1].externalId").asString().isEqualTo("b-project");
+    }
+
+    @Test
+    void listExternalProjects_withoutProjects_returns200WithEmptyItems() {
+        when(externalProjectService.listExternalProjects(any(), any())).thenReturn(List.of());
+
+        MvcTestResultAssert result = assertThat(getProjects(PROJECTS_PATH));
+
+        result.hasStatus(HttpStatus.OK);
+        result.bodyJson().extractingPath("$.items").asArray().isEmpty();
+    }
+
+    @Test
+    void listExternalProjects_passesCallerAndPathUsernameToService() {
+        when(externalProjectService.listExternalProjects(any(), any())).thenReturn(List.of());
+
+        MvcTestResultAssert result = assertThat(getProjects("/api/v1/users/ALICE/external-projects"));
+
+        result.hasStatus(HttpStatus.OK);
+        verify(externalProjectService).listExternalProjects(new Caller("alice", false), "ALICE");
+    }
+
+    @Test
+    void listExternalProjects_whenUserNotFound_returns404UserNotFound() {
+        when(externalProjectService.listExternalProjects(any(), any())).thenThrow(new UserNotFoundException());
+
+        MvcTestResultAssert result = assertThat(getProjects(PROJECTS_PATH));
+
+        result.hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#user-not-found");
+        result.bodyJson().extractingPath("$.title").asString().isEqualTo("User not found");
+        result.bodyJson().extractingPath("$.detail").asString().isEqualTo("The user does not exist.");
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(PROJECTS_PATH);
+    }
+
+    @Test
+    @WithAnonymousUser
+    void listExternalProjects_withoutCredentials_returns401() {
+        MvcTestResultAssert result = assertThat(getProjects(PROJECTS_PATH));
+
+        result.hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        verifyNoInteractions(externalProjectService);
+    }
+
     private MockMvcTester.MockMvcRequestBuilder postProject(String path, MediaType contentType, String body) {
         return mvc.post().uri(path).contentType(contentType).content(body);
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder getProjects(String path) {
+        return mvc.get().uri(path);
     }
 
     static Stream<Arguments> invalidFields() {

@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,8 +27,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequiredArgsConstructor
 @Tag(
         name = "External projects",
-        description = "External projects of a user. A user adds external projects to their own user. The"
-                + " externalId identifies a project of a user.")
+        description = "External projects of a user. An external project links a user to a project in an external"
+                + " system. The externalId identifies a project of a user.")
 public class ExternalProjectController {
 
     private final ExternalProjectService externalProjectService;
@@ -71,5 +72,31 @@ public class ExternalProjectController {
                 .buildAndExpand(username, result.externalId())
                 .toUri();
         return ResponseEntity.created(location).body(ExternalProjectResponse.from(result));
+    }
+
+    @Operation(operationId = "listExternalProjects", summary = "List the external projects of a user", description = """
+                Any authenticated caller can call this operation. The admin can list the external projects of any
+                user. A user can list only their own external projects. The username lookup ignores letter case.
+                The items are ordered by externalId, ascending. An empty items array means that the user has no
+                external projects. An unknown username, the user of a different caller and the admin username
+                give 404 with type #user-not-found.
+                """)
+    @ApiResponse(
+            responseCode = "200",
+            description = "The external projects of the user.",
+            content =
+                    @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExternalProjectList.class)))
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+    @ApiResponse(responseCode = "406", ref = "#/components/responses/NotAcceptable")
+    @ApiResponse(responseCode = "500", ref = "#/components/responses/InternalServerError")
+    @GetMapping
+    public ExternalProjectList listExternalProjects(
+            @Parameter(hidden = true) Caller caller,
+            @PathVariable @Parameter(description = "Username of the user, ignoring letter case.", example = "alice")
+                    String username) {
+        return ExternalProjectList.from(externalProjectService.listExternalProjects(caller, username));
     }
 }
