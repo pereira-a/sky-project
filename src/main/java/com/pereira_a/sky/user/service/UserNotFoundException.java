@@ -15,4 +15,8 @@ public class UserNotFoundException extends UserException {
     public UserNotFoundException() {
         super(STATUS, SLUG, TITLE, DETAIL);
     }
+
+    public UserNotFoundException(Throwable cause) {
+        super(STATUS, SLUG, TITLE, DETAIL, cause);
+    }
 }

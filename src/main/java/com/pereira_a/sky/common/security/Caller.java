@@ -12,4 +12,12 @@ public record Caller(String username, boolean admin) {
     public boolean canAccess(String username) {
         return admin || this.username.equalsIgnoreCase(username);
     }
+
+    /**
+     * Returns {@code true} when this caller is not an admin and the username matches this caller's
+     * username, ignoring case.
+     */
+    public boolean isSelf(String username) {
+        return !admin && this.username.equalsIgnoreCase(username);
+    }
 }

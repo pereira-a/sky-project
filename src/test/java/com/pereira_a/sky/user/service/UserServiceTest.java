@@ -196,6 +196,24 @@ class UserServiceTest {
         assertThat(result.toString()).doesNotContain("{bcrypt}fixture-password-hash");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"alice", "ALICE", "Alice"})
+    void getUserId_withUsernameInAnyCase_returnsId(String username) {
+        when(userRepository.findByUsername(username))
+                .thenReturn(Optional.of(UserFixtures.aUser().withId(7L).build()));
+
+        long id = userService.getUserId(username);
+
+        assertThat(id).isEqualTo(7L);
+    }
+
+    @Test
+    void getUserId_withUnknownUsername_throwsUserNotFoundException() {
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getUserId("nobody")).isExactlyInstanceOf(UserNotFoundException.class);
+    }
+
     private static DataIntegrityViolationException violation(String constraintName) {
         return new DataIntegrityViolationException(
                 "duplicate", new ConstraintViolationException("duplicate", new SQLException(), constraintName));
