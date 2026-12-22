@@ -1,0 +1,982 @@
+# Requests that exercise the cases of the Sky project API.
+#
+# Run the application (mise exec -- ./gradlew bootRun), then run the whole file from top to bottom
+# with the IntelliJ HTTP Client. The requests depend on the order. Every response is asserted.
+#
+# Setup and cleanup delete the users alice, bob and carol: use a local database only.
+# Not covered: 500 responses, which cannot be triggered through the API.
+
+# The local development admin from mise.toml
+@host = http://localhost:8080
+@admin = sky
+@adminPassword = sky
+
+###############################################################################
+# Setup: remove data left by a previous run
+###############################################################################
+
+### Setup: delete alice if present
+DELETE {{host}}/api/v1/users/alice
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204 or 404", () => client.assert(response.status === 204 || response.status === 404, "got " + response.status));
+%}
+
+### Setup: delete bob if present
+DELETE {{host}}/api/v1/users/bob
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204 or 404", () => client.assert(response.status === 204 || response.status === 404, "got " + response.status));
+%}
+
+### Setup: delete carol if present
+DELETE {{host}}/api/v1/users/carol
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204 or 404", () => client.assert(response.status === 204 || response.status === 404, "got " + response.status));
+%}
+
+
+###############################################################################
+# Health and authentication
+###############################################################################
+
+### Health is public
+GET {{host}}/actuator/health
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+    client.test("status UP", () => client.assert(response.body.status === "UP"));
+%}
+
+### Other actuator endpoints need credentials
+GET {{host}}/actuator/env
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+%}
+
+### No credentials
+GET {{host}}/api/v1/users/alice
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+    client.test("Basic challenge", () => client.assert(response.headers.valueOf("WWW-Authenticate").startsWith("Basic")));
+%}
+
+### Wrong admin password
+GET {{host}}/api/v1/users/alice
+Authorization: Basic {{admin}} wrong-password
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+    client.test("Basic challenge", () => client.assert(response.headers.valueOf("WWW-Authenticate").startsWith("Basic")));
+%}
+
+### Unknown username
+GET {{host}}/api/v1/users/alice
+Authorization: Basic nobody correct-horse-battery
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+    client.test("Basic challenge", () => client.assert(response.headers.valueOf("WWW-Authenticate").startsWith("Basic")));
+%}
+
+
+###############################################################################
+# Create user: POST /api/v1/users
+###############################################################################
+
+### Admin creates alice
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "alice", "email": "alice@example.com", "password": "correct-horse-battery", "name": "Alice"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+    client.test("Location header", () => client.assert(response.headers.valueOf("Location").endsWith("/api/v1/users/alice")));
+    client.test("username", () => client.assert(response.body.username === "alice"));
+    client.test("no password in the response", () => client.assert(!("password" in response.body) && !("passwordHash" in response.body)));
+%}
+
+### Admin creates bob without a name
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "bob", "email": "bob@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+    client.test("name is null", () => client.assert(response.body.name === null));
+    client.test("no password in the response", () => client.assert(!("password" in response.body) && !("passwordHash" in response.body)));
+%}
+
+### Username taken, other letter case
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "ALICE", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 409", () => client.assert(response.status === 409, "got " + response.status));
+    client.test("problem type is #username-already-taken", () => client.assert(response.body.type.endsWith("#username-already-taken")));
+%}
+
+### Admin username is reserved
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "{{admin}}", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 409", () => client.assert(response.status === 409, "got " + response.status));
+    client.test("problem type is #username-already-taken", () => client.assert(response.body.type.endsWith("#username-already-taken")));
+%}
+
+### Email registered, other letter case
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "ALICE@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 409", () => client.assert(response.status === 409, "got " + response.status));
+    client.test("problem type is #email-already-registered", () => client.assert(response.body.type.endsWith("#email-already-registered")));
+%}
+
+### No credentials
+POST {{host}}/api/v1/users
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+%}
+
+### Regular user cannot create users
+POST {{host}}/api/v1/users
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 403", () => client.assert(response.status === 403, "got " + response.status));
+%}
+
+### Username missing
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field username", () => client.assert(response.body.errors.some(e => e.field === "username")));
+%}
+
+### Username blank
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "   ", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field username", () => client.assert(response.body.errors.some(e => e.field === "username")));
+%}
+
+### Username shorter than 3
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "ab", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field username", () => client.assert(response.body.errors.some(e => e.field === "username")));
+%}
+
+### Username longer than 50
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field username", () => client.assert(response.body.errors.some(e => e.field === "username")));
+%}
+
+### Username with invalid characters
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol smith", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field username", () => client.assert(response.body.errors.some(e => e.field === "username")));
+%}
+
+### Username starting with a dot
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": ".carol", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field username", () => client.assert(response.body.errors.some(e => e.field === "username")));
+%}
+
+### Email missing
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field email", () => client.assert(response.body.errors.some(e => e.field === "email")));
+%}
+
+### Email invalid
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "not-an-email", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field email", () => client.assert(response.body.errors.some(e => e.field === "email")));
+%}
+
+### Email longer than 200
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field email", () => client.assert(response.body.errors.some(e => e.field === "email")));
+%}
+
+### Password missing
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field password", () => client.assert(response.body.errors.some(e => e.field === "password")));
+%}
+
+### Password shorter than 15
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "aaaaaaaaaaaaaa"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field password", () => client.assert(response.body.errors.some(e => e.field === "password")));
+%}
+
+### Password longer than 64
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field password", () => client.assert(response.body.errors.some(e => e.field === "password")));
+%}
+
+### Password over 72 bytes in UTF-8
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "ééééééééééééééééééééééééééééééééééééé"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field password", () => client.assert(response.body.errors.some(e => e.field === "password")));
+%}
+
+### Name longer than 120
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "correct-horse-battery", "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field name", () => client.assert(response.body.errors.some(e => e.field === "name")));
+%}
+
+### Unknown field
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol", "email": "carol@example.com", "password": "correct-horse-battery", "role": "ADMIN"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+%}
+
+### Wrong type
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": {"value": "carol"}, "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+%}
+
+### Malformed JSON
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "carol",
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+%}
+
+### Empty body
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+%}
+
+### Unsupported media type
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: text/plain
+
+username=carol
+
+> {%
+    client.test("status is 415", () => client.assert(response.status === 415, "got " + response.status));
+%}
+
+
+###############################################################################
+# Retrieve user: GET /api/v1/users/{username}
+###############################################################################
+
+### Alice gets herself
+GET {{host}}/api/v1/users/alice
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+    client.test("username", () => client.assert(response.body.username === "alice"));
+    client.test("no password in the response", () => client.assert(!("password" in response.body) && !("passwordHash" in response.body)));
+%}
+
+### Lookup ignores letter case
+GET {{host}}/api/v1/users/ALICE
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+%}
+
+### Admin gets any user
+GET {{host}}/api/v1/users/bob
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+    client.test("no password in the response", () => client.assert(!("password" in response.body) && !("passwordHash" in response.body)));
+%}
+
+### Another user is hidden
+GET {{host}}/api/v1/users/bob
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Unknown user, as a user
+GET {{host}}/api/v1/users/nobody
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Unknown user, as the admin
+GET {{host}}/api/v1/users/nobody
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### The admin has no user resource
+GET {{host}}/api/v1/users/{{admin}}
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Not acceptable
+GET {{host}}/api/v1/users/alice
+Authorization: Basic alice correct-horse-battery
+Accept: application/xml
+
+> {%
+    client.test("status is 406", () => client.assert(response.status === 406, "got " + response.status));
+%}
+
+
+###############################################################################
+# Add external project: POST /api/v1/users/{username}/external-projects
+###############################################################################
+
+### Alice adds a project
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "project-b", "name": "Project B"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+    client.test("Location header", () => client.assert(response.headers.valueOf("Location").endsWith("/api/v1/users/alice/external-projects/project-b")));
+    client.test("externalId", () => client.assert(response.body.externalId === "project-b"));
+    client.test("no internal ids", () => client.assert(!("id" in response.body)));
+%}
+
+### Alice adds a second project
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "project-a", "name": "Project A"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+%}
+
+### externalId is case sensitive
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "PROJECT-A", "name": "Project A upper case"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+%}
+
+### Bob can use the same externalId
+POST {{host}}/api/v1/users/bob/external-projects
+Authorization: Basic bob correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "project-a", "name": "Project A"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+%}
+
+### Duplicate externalId
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "project-a", "name": "Project"}
+
+> {%
+    client.test("status is 409", () => client.assert(response.status === 409, "got " + response.status));
+    client.test("problem type is #external-project-already-exists", () => client.assert(response.body.type.endsWith("#external-project-already-exists")));
+%}
+
+### No credentials
+POST {{host}}/api/v1/users/alice/external-projects
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "Project"}
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+%}
+
+### Admin cannot add projects
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "Project"}
+
+> {%
+    client.test("status is 403", () => client.assert(response.status === 403, "got " + response.status));
+%}
+
+### Another user is hidden
+POST {{host}}/api/v1/users/bob/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "Project"}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Unknown user
+POST {{host}}/api/v1/users/nobody/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "Project"}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Admin username
+POST {{host}}/api/v1/users/{{admin}}/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "Project"}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### externalId missing
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"name": "Project"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field externalId", () => client.assert(response.body.errors.some(e => e.field === "externalId")));
+%}
+
+### externalId blank
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "   ", "name": "Project"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field externalId", () => client.assert(response.body.errors.some(e => e.field === "externalId")));
+%}
+
+### externalId longer than 200
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "Project"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field externalId", () => client.assert(response.body.errors.some(e => e.field === "externalId")));
+%}
+
+### Name missing
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field name", () => client.assert(response.body.errors.some(e => e.field === "name")));
+%}
+
+### Name blank
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "   "}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field name", () => client.assert(response.body.errors.some(e => e.field === "name")));
+%}
+
+### Name longer than 120
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+    client.test("error on field name", () => client.assert(response.body.errors.some(e => e.field === "name")));
+%}
+
+### Unknown field
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId": "p-1", "name": "Project", "id": 1}
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+%}
+
+### Malformed JSON
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+
+{"externalId":
+
+> {%
+    client.test("status is 400", () => client.assert(response.status === 400, "got " + response.status));
+%}
+
+### Unsupported media type
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: text/plain
+
+externalId=p-1
+
+> {%
+    client.test("status is 415", () => client.assert(response.status === 415, "got " + response.status));
+%}
+
+
+###############################################################################
+# List external projects: GET /api/v1/users/{username}/external-projects
+###############################################################################
+
+### Alice lists her projects, ordered by externalId
+GET {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+    client.test("three items", () => client.assert(response.body.items.length === 3));
+    client.test("ordered by the database collation", () => client.assert(response.body.items.map(i => i.externalId).join() === "project-a,PROJECT-A,project-b"));
+%}
+
+### Admin lists any user's projects
+GET {{host}}/api/v1/users/bob/external-projects
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+    client.test("one item", () => client.assert(response.body.items.length === 1));
+%}
+
+### Lookup ignores letter case
+GET {{host}}/api/v1/users/ALICE/external-projects
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+%}
+
+### No credentials
+GET {{host}}/api/v1/users/alice/external-projects
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+%}
+
+### Another user is hidden
+GET {{host}}/api/v1/users/bob/external-projects
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Unknown user
+GET {{host}}/api/v1/users/nobody/external-projects
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Admin username
+GET {{host}}/api/v1/users/{{admin}}/external-projects
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Not acceptable
+GET {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Accept: application/xml
+
+> {%
+    client.test("status is 406", () => client.assert(response.status === 406, "got " + response.status));
+%}
+
+
+###############################################################################
+# Not acceptable on a create operation
+###############################################################################
+
+### Create user, not acceptable
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+Accept: application/xml
+
+{"username": "carol", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 406", () => client.assert(response.status === 406, "got " + response.status));
+%}
+
+### Add external project, not acceptable
+POST {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+Content-Type: application/json
+Accept: application/xml
+
+{"externalId": "not-acceptable", "name": "Project"}
+
+> {%
+    client.test("status is 406", () => client.assert(response.status === 406, "got " + response.status));
+%}
+
+
+###############################################################################
+# Routes and methods
+###############################################################################
+
+### Unknown route
+GET {{host}}/api/v1/unknown
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+%}
+
+### Method not allowed on a user
+PUT {{host}}/api/v1/users/alice
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "alice", "email": "carol@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 405", () => client.assert(response.status === 405, "got " + response.status));
+%}
+
+### Listing users is not implemented
+GET {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 405", () => client.assert(response.status === 405, "got " + response.status));
+%}
+
+### Listing users needs the admin role
+GET {{host}}/api/v1/users
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 403", () => client.assert(response.status === 403, "got " + response.status));
+%}
+
+
+###############################################################################
+# Delete user: DELETE /api/v1/users/{username}
+###############################################################################
+
+### No credentials
+DELETE {{host}}/api/v1/users/alice
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+%}
+
+### A user cannot delete herself
+DELETE {{host}}/api/v1/users/alice
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 403", () => client.assert(response.status === 403, "got " + response.status));
+%}
+
+### A user cannot delete another user
+DELETE {{host}}/api/v1/users/bob
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 403", () => client.assert(response.status === 403, "got " + response.status));
+%}
+
+### A user gets 403 for an unknown user
+DELETE {{host}}/api/v1/users/nobody
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 403", () => client.assert(response.status === 403, "got " + response.status));
+%}
+
+### Unknown user
+DELETE {{host}}/api/v1/users/nobody
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### The admin cannot be deleted
+DELETE {{host}}/api/v1/users/{{admin}}
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### Admin deletes alice, ignoring letter case
+DELETE {{host}}/api/v1/users/ALICE
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204", () => client.assert(response.status === 204, "got " + response.status));
+%}
+
+### Deleting again
+DELETE {{host}}/api/v1/users/alice
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### The deleted user is gone
+GET {{host}}/api/v1/users/alice
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 404", () => client.assert(response.status === 404, "got " + response.status));
+    client.test("problem type is #user-not-found", () => client.assert(response.body.type.endsWith("#user-not-found")));
+%}
+
+### The deleted user cannot authenticate
+GET {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 401", () => client.assert(response.status === 401, "got " + response.status));
+%}
+
+### Recreate alice
+POST {{host}}/api/v1/users
+Authorization: Basic {{admin}} {{adminPassword}}
+Content-Type: application/json
+
+{"username": "alice", "email": "alice@example.com", "password": "correct-horse-battery"}
+
+> {%
+    client.test("status is 201", () => client.assert(response.status === 201, "got " + response.status));
+%}
+
+### Her projects were deleted with her
+GET {{host}}/api/v1/users/alice/external-projects
+Authorization: Basic alice correct-horse-battery
+
+> {%
+    client.test("status is 200", () => client.assert(response.status === 200, "got " + response.status));
+    client.test("no items", () => client.assert(response.body.items.length === 0));
+%}
+
+
+###############################################################################
+# Cleanup
+###############################################################################
+
+### Cleanup: delete alice
+DELETE {{host}}/api/v1/users/alice
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204", () => client.assert(response.status === 204, "got " + response.status));
+%}
+
+### Cleanup: delete bob
+DELETE {{host}}/api/v1/users/bob
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204", () => client.assert(response.status === 204, "got " + response.status));
+%}
+
+### Cleanup: delete carol if present
+DELETE {{host}}/api/v1/users/carol
+Authorization: Basic {{admin}} {{adminPassword}}
+
+> {%
+    client.test("status is 204 or 404", () => client.assert(response.status === 204 || response.status === 404, "got " + response.status));
+%}

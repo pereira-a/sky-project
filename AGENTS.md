@@ -89,6 +89,7 @@ When the change touches the API spec, `pear-implement` runs `mise exec -- ./grad
 - Use `java.time` for dates and times.
 - Error Prone warnings fail the build. Never suppress a check without a comment that explains why.
 - Follow the 3-layer architecture: controllers, services and repositories. Never call a repository from a controller.
+- Keep `README.md` current: when a change matters to its readers, describe it there in plain language.
 
 ## Architecture
 
