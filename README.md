@@ -151,7 +151,7 @@ The exercise allows changes to the suggested model. These are the main ones:
 
 ### Decisions
 
-The fundamental decisions are recorded as ADRs in [`docs/decisions/`](docs/decisions/):
+The fundamental decisions are recorded as ADRs in [`docs/decisions/`](docs/decisions/), following [MADR](https://adr.github.io/madr/) guidelines:
 
 
 | ADR                                                                         | Decision                         |
@@ -251,3 +251,5 @@ Each task is identified by a Txx id. And you can find the artifacts of each task
 | [T11](https://github.com/pereira-a/sky-project/pull/9) | Add an external project |
 | [T12](https://github.com/pereira-a/sky-project/pull/10) | List external projects |
 | [T14](https://github.com/pereira-a/sky-project/pull/11) | Dockerfile |
+
+I didn't use squash merges, so the commit history is also a faithful representation of the process.
