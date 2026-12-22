@@ -12,9 +12,11 @@ import com.pereira_a.sky.externalproject.persistence.ExternalProjectEntity;
 import com.pereira_a.sky.externalproject.persistence.ExternalProjectRepository;
 import com.pereira_a.sky.fixtures.AddExternalProjectRequestFixtures;
 import com.pereira_a.sky.fixtures.AdminFixtures;
+import com.pereira_a.sky.fixtures.ExternalProjectFixtures;
 import com.pereira_a.sky.user.service.UserNotFoundException;
 import com.pereira_a.sky.user.service.UserService;
 import java.sql.SQLException;
+import java.util.List;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -168,6 +170,78 @@ class ExternalProjectServiceTest {
                         AddExternalProjectRequestFixtures.anAddExternalProjectRequest()
                                 .toCommand()))
                 .isSameAs(violation);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"alice", "ALICE", "Alice"})
+    void listExternalProjects_asOwner_withUsernameInAnyCase_returnsProjectsInRepositoryOrder(String username) {
+        when(userService.getUserId(username)).thenReturn(7L);
+        when(externalProjectRepository.findByUserIdOrderByExternalIdAsc(7L))
+                .thenReturn(List.of(
+                        ExternalProjectFixtures.anExternalProject()
+                                .withUserId(7L)
+                                .withExternalId("a-project")
+                                .withName("A project")
+                                .build(),
+                        ExternalProjectFixtures.anExternalProject()
+                                .withUserId(7L)
+                                .withExternalId("b-project")
+                                .withName("B project")
+                                .build()));
+
+        List<ExternalProjectResult> result =
+                externalProjectService.listExternalProjects(new Caller("alice", false), username);
+
+        assertThat(result)
+                .containsExactly(
+                        new ExternalProjectResult("a-project", "A project"),
+                        new ExternalProjectResult("b-project", "B project"));
+    }
+
+    @Test
+    void listExternalProjects_asAdmin_returnsProjectsOfAnyUser() {
+        when(userService.getUserId("alice")).thenReturn(7L);
+        when(externalProjectRepository.findByUserIdOrderByExternalIdAsc(7L))
+                .thenReturn(List.of(ExternalProjectFixtures.anExternalProject()
+                        .withUserId(7L)
+                        .withExternalId("a-project")
+                        .withName("A project")
+                        .build()));
+
+        List<ExternalProjectResult> result = externalProjectService.listExternalProjects(
+                new Caller(AdminFixtures.USERNAME, true), "alice");
+
+        assertThat(result).containsExactly(new ExternalProjectResult("a-project", "A project"));
+    }
+
+    @Test
+    void listExternalProjects_asOtherUser_throwsUserNotFoundAndReadsNothing() {
+        Caller caller = new Caller("bob", false);
+
+        assertThatThrownBy(() -> externalProjectService.listExternalProjects(caller, "alice"))
+                .isExactlyInstanceOf(UserNotFoundException.class);
+        verifyNoInteractions(userService, externalProjectRepository);
+    }
+
+    @Test
+    void listExternalProjects_withUnknownUsername_throwsUserNotFoundAndReadsNoProjects() {
+        Caller caller = new Caller("nobody", false);
+        when(userService.getUserId("nobody")).thenThrow(new UserNotFoundException());
+
+        assertThatThrownBy(() -> externalProjectService.listExternalProjects(caller, "nobody"))
+                .isExactlyInstanceOf(UserNotFoundException.class);
+        verifyNoInteractions(externalProjectRepository);
+    }
+
+    @Test
+    void listExternalProjects_withoutProjects_returnsEmptyList() {
+        when(userService.getUserId("alice")).thenReturn(7L);
+        when(externalProjectRepository.findByUserIdOrderByExternalIdAsc(7L)).thenReturn(List.of());
+
+        List<ExternalProjectResult> result =
+                externalProjectService.listExternalProjects(new Caller("alice", false), "alice");
+
+        assertThat(result).isEmpty();
     }
 
     private static DataIntegrityViolationException violation(String constraintName) {
