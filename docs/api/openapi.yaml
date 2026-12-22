@@ -56,6 +56,39 @@ paths:
       summary: Create a user
       tags:
       - Users
+  /api/v1/users/{username}:
+    get:
+      description: |
+        The admin can get any user. A user can get only their own user. The username lookup ignores
+        letter case. An unknown username, the user of a different caller and the admin username give
+        404 with type #user-not-found.
+      operationId: getUser
+      parameters:
+      - description: "Username of the user, ignoring letter case."
+        example: alice
+        in: path
+        name: username
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: The user.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Get a user
+      tags:
+      - Users
 components:
   responses:
     BadRequest:

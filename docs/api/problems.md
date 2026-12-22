@@ -22,4 +22,5 @@ Errors from this API follow RFC 9457 (Problem Details for HTTP APIs). Every erro
 | Slug | Status | Title | When it happens |
 |------|--------|-------|-----------------|
 | `email-already-registered` | 409 | Email already registered | A user with the same email, ignoring letter case, exists. |
+| `user-not-found` | 404 | User not found | No user with the username exists, ignoring letter case, or the user belongs to a different caller and the caller is not the admin. |
 | `username-already-taken` | 409 | Username already taken | A user with the same username, ignoring letter case, exists, or the username is the admin username. |

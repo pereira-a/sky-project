@@ -2,16 +2,20 @@ package com.pereira_a.sky.user.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.pereira_a.sky.common.error.ProblemDetailResponseWriter;
+import com.pereira_a.sky.common.security.Caller;
 import com.pereira_a.sky.common.security.CredentialsLookup;
 import com.pereira_a.sky.common.security.SecurityConfiguration;
 import com.pereira_a.sky.fixtures.AdminFixtures;
 import com.pereira_a.sky.fixtures.CreateUserRequestFixtures;
 import com.pereira_a.sky.user.service.CreateUserCommand;
 import com.pereira_a.sky.user.service.EmailAlreadyRegisteredException;
+import com.pereira_a.sky.user.service.UserNotFoundException;
 import com.pereira_a.sky.user.service.UserResult;
 import com.pereira_a.sky.user.service.UserService;
 import com.pereira_a.sky.user.service.UsernameAlreadyTakenException;
@@ -167,11 +171,64 @@ class UserControllerTest {
         result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH);
     }
 
+    @Test
+    void getUser_returns200WithUserResponseWithoutPassword() {
+        when(userService.getUser(any(), eq("alice"))).thenReturn(new UserResult("alice", "alice@example.com", "Alice"));
+
+        MvcTestResultAssert result = assertThat(getUser("alice"));
+
+        result.hasStatus(HttpStatus.OK).hasContentType(MediaType.APPLICATION_JSON);
+        result.bodyJson().extractingPath("$.username").asString().isEqualTo("alice");
+        result.bodyJson().extractingPath("$.email").asString().isEqualTo("alice@example.com");
+        result.bodyJson().extractingPath("$.name").asString().isEqualTo("Alice");
+        result.bodyText().doesNotContain("password");
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "USER")
+    void getUser_asRegularUser_passesCallerAndPathUsernameToService() {
+        when(userService.getUser(new Caller("alice", false), "ALICE"))
+                .thenReturn(new UserResult("alice", "alice@example.com", "Alice"));
+
+        MvcTestResultAssert result = assertThat(getUser("ALICE"));
+
+        result.hasStatus(HttpStatus.OK);
+        verify(userService).getUser(new Caller("alice", false), "ALICE");
+    }
+
+    @Test
+    void getUser_whenUserNotFound_returns404UserNotFound() {
+        when(userService.getUser(any(), any())).thenThrow(new UserNotFoundException());
+
+        MvcTestResultAssert result = assertThat(getUser("alice"));
+
+        result.hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#user-not-found");
+        result.bodyJson().extractingPath("$.title").asString().isEqualTo("User not found");
+        result.bodyJson().extractingPath("$.status").isEqualTo(404);
+        result.bodyJson().extractingPath("$.detail").asString().isEqualTo("The user does not exist.");
+        result.bodyJson().extractingPath("$.instance").asString().isEqualTo(USERS_PATH + "/alice");
+    }
+
+    @Test
+    @WithAnonymousUser
+    void getUser_withoutCredentials_returns401() {
+        MvcTestResultAssert result = assertThat(getUser("alice"));
+
+        result.hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
+        verifyNoInteractions(userService);
+    }
+
     private MockMvcTester.MockMvcRequestBuilder postUser(String json) {
         return mvc.post()
                 .uri(USERS_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder getUser(String username) {
+        return mvc.get().uri(USERS_PATH + "/" + username);
     }
 
     static Stream<Arguments> invalidFields() {

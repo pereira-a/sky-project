@@ -1,6 +1,7 @@
 package com.pereira_a.sky.user.service;
 
 import com.pereira_a.sky.common.security.AdminProperties;
+import com.pereira_a.sky.common.security.Caller;
 import com.pereira_a.sky.user.persistence.UserEntity;
 import com.pereira_a.sky.user.persistence.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,23 @@ public class UserService {
         } catch (DataIntegrityViolationException ex) {
             throw translate(ex);
         }
+    }
+
+    /**
+     * Returns a user that the caller may see.
+     *
+     * @throws UserNotFoundException when the caller is not the admin and the username is not the
+     *     caller's username, or when no user has the username
+     */
+    @Transactional(readOnly = true)
+    public UserResult getUser(Caller caller, String username) {
+        if (!caller.canAccess(username)) {
+            throw new UserNotFoundException();
+        }
+        return userRepository
+                .findByUsername(username)
+                .map(user -> new UserResult(user.getUsername(), user.getEmail(), user.getName()))
+                .orElseThrow(UserNotFoundException::new);
     }
 
     private RuntimeException translate(DataIntegrityViolationException ex) {
