@@ -74,7 +74,10 @@ public class ExternalProjectController {
         return ResponseEntity.created(location).body(ExternalProjectResponse.from(result));
     }
 
-    @Operation(operationId = "listExternalProjects", summary = "List the external projects of a user", description = """
+    @Operation(
+            operationId = "listExternalProjects",
+            summary = "List the external projects of a user",
+            description = """
                 Any authenticated caller can call this operation. The admin can list the external projects of any
                 user. A user can list only their own external projects. The username lookup ignores letter case.
                 The items are ordered by externalId, ascending. An empty items array means that the user has no

@@ -82,8 +82,7 @@ class ListExternalProjectsIntegrationTest {
         createUser("alice", "alice@example.com");
         addProject("alice", "a-project", "A project");
 
-        RestTestClient.ResponseSpec response =
-                listProjects("alice", AdminFixtures.USERNAME, AdminFixtures.PASSWORD);
+        RestTestClient.ResponseSpec response = listProjects("alice", AdminFixtures.USERNAME, AdminFixtures.PASSWORD);
 
         response.expectStatus().isOk();
         assertThat(body(response))

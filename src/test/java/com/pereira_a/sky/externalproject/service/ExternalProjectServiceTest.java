@@ -208,8 +208,8 @@ class ExternalProjectServiceTest {
                         .withName("A project")
                         .build()));
 
-        List<ExternalProjectResult> result = externalProjectService.listExternalProjects(
-                new Caller(AdminFixtures.USERNAME, true), "alice");
+        List<ExternalProjectResult> result =
+                externalProjectService.listExternalProjects(new Caller(AdminFixtures.USERNAME, true), "alice");
 
         assertThat(result).containsExactly(new ExternalProjectResult("a-project", "A project"));
     }
