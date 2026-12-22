@@ -182,8 +182,7 @@ class UserServiceTest {
     void deleteUser_withUnknownUsername_throwsUserNotFoundAndDeletesNothing() {
         when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.deleteUser("nobody"))
-                .isExactlyInstanceOf(UserNotFoundException.class);
+        assertThatThrownBy(() -> userService.deleteUser("nobody")).isExactlyInstanceOf(UserNotFoundException.class);
         verify(userRepository, never()).delete(any(UserEntity.class));
     }
 

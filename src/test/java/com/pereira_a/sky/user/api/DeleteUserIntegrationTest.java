@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
@@ -67,9 +66,7 @@ class DeleteUserIntegrationTest {
                 .expectStatus()
                 .isNoContent();
 
-        getUser(USERS_PATH + "/alice", "alice", DEFAULT_PASSWORD)
-                .expectStatus()
-                .isUnauthorized();
+        getUser(USERS_PATH + "/alice", "alice", DEFAULT_PASSWORD).expectStatus().isUnauthorized();
     }
 
     @Test
@@ -176,7 +173,8 @@ class DeleteUserIntegrationTest {
     }
 
     private void addExternalProject(String username, String externalId) {
-        jdbcClient.sql("""
+        jdbcClient
+                .sql("""
                         insert into tb_user_external_project (user_id, external_id, name)
                         select id, :externalId, :name from tb_user where username = :username
                         """)
@@ -187,7 +185,8 @@ class DeleteUserIntegrationTest {
     }
 
     private long userId(String username) {
-        return jdbcClient.sql("select id from tb_user where username = :username")
+        return jdbcClient
+                .sql("select id from tb_user where username = :username")
                 .param("username", username)
                 .query(Long.class)
                 .single();
@@ -198,7 +197,8 @@ class DeleteUserIntegrationTest {
     }
 
     private long countExternalProjects(long userId) {
-        return jdbcClient.sql("select count(*) from tb_user_external_project where user_id = :userId")
+        return jdbcClient
+                .sql("select count(*) from tb_user_external_project where user_id = :userId")
                 .param("userId", userId)
                 .query(Long.class)
                 .single();

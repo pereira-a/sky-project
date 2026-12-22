@@ -57,6 +57,35 @@ paths:
       tags:
       - Users
   /api/v1/users/{username}:
+    delete:
+      description: |
+        Only the admin can call this operation. A regular user gets 403, also for their own user and for an
+        unknown username. The operation deletes the user and all external projects of the user. The username
+        lookup ignores letter case. An unknown username, a deleted user and the admin username give 404 with
+        type #user-not-found.
+      operationId: deleteUser
+      parameters:
+      - description: "Username of the user, ignoring letter case."
+        example: alice
+        in: path
+        name: username
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: The user and the external projects of the user were deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Delete a user
+      tags:
+      - Users
     get:
       description: |
         The admin can get any user. A user can get only their own user. The username lookup ignores
