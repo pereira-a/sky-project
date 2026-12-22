@@ -39,4 +39,4 @@ Desktop.ini
 
 # ===== Agent working files =====
 # Local SDLC pipeline artifacts (pear-* skills), one folder per task.
-.agents/work/
+# .agents/work/ -> Disable to push SDLC evidence to a separate branch.
