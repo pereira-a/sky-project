@@ -5,6 +5,7 @@ import com.pereira_a.sky.externalproject.persistence.ExternalProjectEntity;
 import com.pereira_a.sky.externalproject.persistence.ExternalProjectRepository;
 import com.pereira_a.sky.user.service.UserNotFoundException;
 import com.pereira_a.sky.user.service.UserService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Adds external projects to users.
+ * Manages the external projects of users.
  */
 @Service
 @RequiredArgsConstructor
@@ -45,6 +46,24 @@ public class ExternalProjectService {
         } catch (DataIntegrityViolationException ex) {
             throw translate(ex);
         }
+    }
+
+    /**
+     * Returns the external projects of a user that the caller may see, ordered by external id,
+     * ascending. The list is empty when the user has no external projects.
+     *
+     * @throws UserNotFoundException when the caller is not the admin and the username is not the
+     *     caller's username, or when no user has the username
+     */
+    @Transactional(readOnly = true)
+    public List<ExternalProjectResult> listExternalProjects(Caller caller, String username) {
+        if (!caller.canAccess(username)) {
+            throw new UserNotFoundException();
+        }
+        long userId = userService.getUserId(username);
+        return externalProjectRepository.findByUserIdOrderByExternalIdAsc(userId).stream()
+                .map(project -> new ExternalProjectResult(project.getExternalId(), project.getName()))
+                .toList();
     }
 
     private RuntimeException translate(DataIntegrityViolationException ex) {
