@@ -2,9 +2,9 @@
 
 This project is my solution to the [Java Developer Exercise](docs/Sky%20-%20Java%20Developer%20Exercise.pdf): a REST API that manages users and the external projects linked to them.
 
-I also used it for something I had wanted to do for a while: build my own curated agentic SDLC, [pear-asdlc](https://github.com/pereira-a/pear-asdlc), and put it into practice on a real project. Read [A(gentic)SDLC](#agenticsdlc) to understand how I worked. So this repository shows two things: the application, and how I approach software development with agents. The SDLC combines practices, principles and methodologies that I have learned and refined over the last months.
+I also used it for something I had wanted to do for a while: build my own curated agentic SDLC, [pear-asdlc](https://github.com/pereira-a/pear-asdlc), and put it into practice on a real project. Read [A(gentic)SDLC](#agenticsdlc) in this README and the [Agentic (SDLC) post](https://pereira-a.github.io/brain-crumbs/asdlc/agentic-sdlc/) in my blog to have a clear view of what I intended and how I built it.
 
-I intend to keep refining it, use it on future projects and add capabilities such as orchestration, a ledger, evaluations and possibly a TUI.
+So this repository shows two things: the application, and how I approach software development with agents. The SDLC combines practices, principles and methodologies that I have learned and refined over the last months. I intend to keep refining it, use it on future projects and add capabilities such as orchestration, a ledger, evaluations and possibly a TUI.
 
 ## Tech stack
 
