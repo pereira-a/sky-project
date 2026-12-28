@@ -7,6 +7,7 @@ import com.pereira_a.sky.user.persistence.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +64,36 @@ public class UserService {
                 .findByUsername(username)
                 .map(user -> new UserResult(user.getUsername(), user.getEmail(), user.getName()))
                 .orElseThrow(UserNotFoundException::new);
+    }
+
+    /**
+     * Replaces the email and the name of a user that the caller may update. The password changes
+     * only when the command has one.
+     *
+     * @throws UserNotFoundException when the caller is not the admin and the username is not the
+     *     caller's username, or when no user has the username
+     * @throws EmailAlreadyRegisteredException when the unique email index rejects the row
+     * @throws UserConcurrentUpdateException when another request changed the user during the update
+     */
+    @Transactional
+    public UserResult updateUser(Caller caller, String username, UpdateUserCommand command) {
+        if (!caller.canAccess(username)) {
+            throw new UserNotFoundException();
+        }
+        UserEntity user = userRepository.findByUsername(username).orElseThrow(UserNotFoundException::new);
+        user.setEmail(command.email());
+        user.setName(command.name());
+        if (command.password() != null) {
+            user.setPasswordHash(passwordEncoder.encode(command.password()));
+        }
+        try {
+            UserEntity saved = userRepository.saveAndFlush(user);
+            return new UserResult(saved.getUsername(), saved.getEmail(), saved.getName());
+        } catch (DataIntegrityViolationException ex) {
+            throw translate(ex);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new UserConcurrentUpdateException(ex);
+        }
     }
 
     /**
