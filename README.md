@@ -127,6 +127,7 @@ These credentials are for local use only. HTTP Basic sends the password on every
 | -------------------------------- | ------------------------------------------------- | ---------------------- |
 | Create a user                    | `POST /api/v1/users`                              | Admin                  |
 | Retrieve a user                  | `GET /api/v1/users/{username}`                    | The user, or the admin |
+| Update a user                    | `PUT /api/v1/users/{username}`                    | The user, or the admin |
 | Delete a user and their projects | `DELETE /api/v1/users/{username}`                 | Admin                  |
 | Add an external project          | `POST /api/v1/users/{username}/external-projects` | The user               |
 | List external projects           | `GET /api/v1/users/{username}/external-projects`  | The user, or the admin |
