@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -76,6 +77,35 @@ public class UserController {
             @PathVariable @Parameter(description = "Username of the user, ignoring letter case.", example = "alice")
                     String username) {
         return UserResponse.from(userService.getUser(caller, username));
+    }
+
+    @Operation(operationId = "updateUser", summary = "Update a user", description = """
+                    The admin can update any user. A user can update only their own user. The username lookup ignores
+                    letter case. The username cannot change, and a body with a username gives 400. The email is always
+                    replaced. An absent or null name clears the name. An absent password keeps the current password,
+                    and a null password gives 400. An unknown username, the user of a different caller and the admin
+                    username give 404 with type #user-not-found. An email of a different user gives 409 with type
+                    #email-already-registered. A change by another request during the update gives 409 with type
+                    #user-concurrent-update.
+                    """)
+    @ApiResponse(
+            responseCode = "200",
+            description = "The user was updated.",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+    @ApiResponse(responseCode = "406", ref = "#/components/responses/NotAcceptable")
+    @ApiResponse(responseCode = "409", ref = "#/components/responses/Conflict")
+    @ApiResponse(responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+    @ApiResponse(responseCode = "500", ref = "#/components/responses/InternalServerError")
+    @PutMapping("/{username}")
+    public UserResponse updateUser(
+            @Parameter(hidden = true) Caller caller,
+            @PathVariable @Parameter(description = "Username of the user, ignoring letter case.", example = "alice")
+                    String username,
+            @Valid @RequestBody UpdateUserRequest request) {
+        return UserResponse.from(userService.updateUser(caller, username, request.toCommand()));
     }
 
     @Operation(operationId = "deleteUser", summary = "Delete a user", description = """
