@@ -260,8 +260,8 @@ class UserControllerTest {
         when(userService.updateUser(any(), eq("alice"), any()))
                 .thenReturn(new UserResult("alice", "alice.new@example.com", "Alice Smith"));
 
-        MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
+        MvcTestResultAssert result = assertThat(
+                putUser("alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
 
         result.hasStatus(HttpStatus.OK).hasContentType(MediaType.APPLICATION_JSON);
         result.bodyJson().extractingPath("$.username").asString().isEqualTo("alice");
@@ -276,8 +276,8 @@ class UserControllerTest {
         when(userService.updateUser(any(), eq("ALICE"), any()))
                 .thenReturn(new UserResult("alice", "alice.new@example.com", "Alice Smith"));
 
-        MvcTestResultAssert result = assertThat(putUser(
-                "ALICE", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
+        MvcTestResultAssert result = assertThat(
+                putUser("ALICE", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
 
         result.hasStatus(HttpStatus.OK);
         verify(userService)
@@ -294,7 +294,10 @@ class UserControllerTest {
         ArgumentCaptor<UpdateUserCommand> command = ArgumentCaptor.forClass(UpdateUserCommand.class);
 
         MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().without("password").toJson()));
+                "alice",
+                UpdateUserRequestFixtures.anUpdateUserRequest()
+                        .without("password")
+                        .toJson()));
 
         result.hasStatus(HttpStatus.OK);
         verify(userService).updateUser(any(), eq("alice"), command.capture());
@@ -308,7 +311,10 @@ class UserControllerTest {
         ArgumentCaptor<UpdateUserCommand> command = ArgumentCaptor.forClass(UpdateUserCommand.class);
 
         MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().with("name", null).toJson()));
+                "alice",
+                UpdateUserRequestFixtures.anUpdateUserRequest()
+                        .with("name", null)
+                        .toJson()));
 
         result.hasStatus(HttpStatus.OK);
         verify(userService).updateUser(any(), eq("alice"), command.capture());
@@ -397,8 +403,8 @@ class UserControllerTest {
     @Test
     @WithAnonymousUser
     void updateUser_withoutCredentials_returns401() {
-        MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
+        MvcTestResultAssert result = assertThat(
+                putUser("alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
 
         result.hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo("about:blank");
@@ -411,8 +417,8 @@ class UserControllerTest {
     void updateUser_whenUserNotFound_returns404UserNotFound() {
         when(userService.updateUser(any(), any(), any())).thenThrow(new UserNotFoundException());
 
-        MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
+        MvcTestResultAssert result = assertThat(
+                putUser("alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
 
         result.hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#user-not-found");
@@ -426,8 +432,8 @@ class UserControllerTest {
     void updateUser_withRegisteredEmail_returns409EmailAlreadyRegistered() {
         when(userService.updateUser(any(), any(), any())).thenThrow(new EmailAlreadyRegisteredException());
 
-        MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
+        MvcTestResultAssert result = assertThat(
+                putUser("alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
 
         result.hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#email-already-registered");
@@ -439,8 +445,8 @@ class UserControllerTest {
     void updateUser_whenChangedByAnotherRequest_returns409UserConcurrentUpdate() {
         when(userService.updateUser(any(), any(), any())).thenThrow(new UserConcurrentUpdateException());
 
-        MvcTestResultAssert result = assertThat(putUser(
-                "alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
+        MvcTestResultAssert result = assertThat(
+                putUser("alice", UpdateUserRequestFixtures.anUpdateUserRequest().toJson()));
 
         result.hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         result.bodyJson().extractingPath("$.type").asString().isEqualTo(BASE_URI + "#user-concurrent-update");
@@ -514,21 +520,17 @@ class UserControllerTest {
     static Stream<Arguments> invalidUpdateRequests() {
         return Stream.of(
                 Arguments.of(
-                        "email",
-                        UpdateUserRequestFixtures.anUpdateUserRequest().without("email")),
+                        "email", UpdateUserRequestFixtures.anUpdateUserRequest().without("email")),
                 Arguments.of(
-                        "email",
-                        UpdateUserRequestFixtures.anUpdateUserRequest().with("email", "not-an-email")),
+                        "email", UpdateUserRequestFixtures.anUpdateUserRequest().with("email", "not-an-email")),
                 Arguments.of(
                         "email",
                         UpdateUserRequestFixtures.anUpdateUserRequest()
                                 .with(
                                         "email",
-                                        "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63)
-                                                + ".dddd.com")),
+                                        "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + ".dddd.com")),
                 Arguments.of(
-                        "name",
-                        UpdateUserRequestFixtures.anUpdateUserRequest().with("name", "a".repeat(121))),
+                        "name", UpdateUserRequestFixtures.anUpdateUserRequest().with("name", "a".repeat(121))),
                 Arguments.of(
                         "password",
                         UpdateUserRequestFixtures.anUpdateUserRequest().with("password", null)),
@@ -543,8 +545,7 @@ class UserControllerTest {
                         UpdateUserRequestFixtures.anUpdateUserRequest().with("password", "a".repeat(65))),
                 Arguments.of(
                         "password",
-                        UpdateUserRequestFixtures.anUpdateUserRequest()
-                                .with("password", "é".repeat(37))));
+                        UpdateUserRequestFixtures.anUpdateUserRequest().with("password", "é".repeat(37))));
     }
 
     static Stream<Arguments> invalidFields() {

@@ -121,6 +121,54 @@ paths:
       summary: Get a user
       tags:
       - Users
+    put:
+      description: |
+        The admin can update any user. A user can update only their own user. The username lookup ignores
+        letter case. The username cannot change, and a body with a username gives 400. The email is always
+        replaced. An absent or null name clears the name. An absent password keeps the current password,
+        and a null password gives 400. An unknown username, the user of a different caller and the admin
+        username give 404 with type #user-not-found. An email of a different user gives 409 with type
+        #email-already-registered. A change by another request during the update gives 409 with type
+        #user-concurrent-update.
+      operationId: updateUser
+      parameters:
+      - description: "Username of the user, ignoring letter case."
+        example: alice
+        in: path
+        name: username
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: The user was updated.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Update a user
+      tags:
+      - Users
   /api/v1/users/{username}/external-projects:
     get:
       description: |
@@ -373,6 +421,35 @@ components:
       - status
       - title
       - type
+    UpdateUserRequest:
+      type: object
+      description: New data for a user. The username cannot change.
+      properties:
+        email:
+          type: string
+          format: email
+          description: "New email address of the user. It is unique, ignoring letter\
+            \ case."
+          example: alice@example.com
+          maxLength: 200
+          minLength: 0
+        name:
+          type: string
+          description: New name of the user. Optional. An absent or null name clears
+            the name.
+          example: Alice Smith
+          maxLength: 120
+          minLength: 0
+        password:
+          type: string
+          description: "New password of the user, 15 to 64 characters and at most\
+            \ 72 bytes in UTF-8. Optional. An absent password keeps the current password.\
+            \ A null password is not valid."
+          example: correct-horse-battery
+          maxLength: 64
+          minLength: 15
+      required:
+      - email
     UserResponse:
       type: object
       description: A user. The response never contains the password.

@@ -818,7 +818,7 @@ Authorization: Basic {{admin}} {{adminPassword}}
 %}
 
 ### Method not allowed on a user
-PUT {{host}}/api/v1/users/alice
+PATCH {{host}}/api/v1/users/alice
 Authorization: Basic {{admin}} {{adminPassword}}
 Content-Type: application/json
 

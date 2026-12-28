@@ -244,7 +244,8 @@ class UpdateUserIntegrationTest {
                 .exchange();
     }
 
-    private RestTestClient.ResponseSpec updateUser(String username, String callerUsername, String password, String json) {
+    private RestTestClient.ResponseSpec updateUser(
+            String username, String callerUsername, String password, String json) {
         return client.put()
                 .uri(USERS_PATH + "/" + username)
                 .headers(headers -> headers.setBasicAuth(callerUsername, password))

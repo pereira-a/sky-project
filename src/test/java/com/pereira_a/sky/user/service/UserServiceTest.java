@@ -179,7 +179,9 @@ class UserServiceTest {
         UserResult result = userService.updateUser(
                 new Caller("alice", false),
                 username,
-                UpdateUserRequestFixtures.anUpdateUserRequest().without("password").toCommand());
+                UpdateUserRequestFixtures.anUpdateUserRequest()
+                        .without("password")
+                        .toCommand());
 
         assertThat(user.getEmail()).isEqualTo("alice.new@example.com");
         assertThat(user.getName()).isEqualTo("Alice Smith");
@@ -195,7 +197,9 @@ class UserServiceTest {
         UserResult result = userService.updateUser(
                 new Caller(AdminFixtures.USERNAME, true),
                 "alice",
-                UpdateUserRequestFixtures.anUpdateUserRequest().without("password").toCommand());
+                UpdateUserRequestFixtures.anUpdateUserRequest()
+                        .without("password")
+                        .toCommand());
 
         assertThat(result).isEqualTo(new UserResult("alice", "alice.new@example.com", "Alice Smith"));
     }
@@ -247,7 +251,9 @@ class UserServiceTest {
         userService.updateUser(
                 new Caller("alice", false),
                 "alice",
-                UpdateUserRequestFixtures.anUpdateUserRequest().without("password").toCommand());
+                UpdateUserRequestFixtures.anUpdateUserRequest()
+                        .without("password")
+                        .toCommand());
 
         assertThat(user.getPasswordHash()).isEqualTo("{bcrypt}fixture-password-hash");
         verifyNoInteractions(passwordEncoder);
@@ -273,7 +279,8 @@ class UserServiceTest {
 
     @Test
     void updateUser_withEmailIndexViolation_throwsEmailAlreadyRegisteredException() {
-        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+        when(userRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(UserFixtures.aUser().build()));
         DataIntegrityViolationException violation = violation("uk_tb_user_email");
         when(userRepository.saveAndFlush(any(UserEntity.class))).thenThrow(violation);
 
@@ -290,7 +297,8 @@ class UserServiceTest {
 
     @Test
     void updateUser_withOptimisticLockingFailure_throwsUserConcurrentUpdateException() {
-        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+        when(userRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(UserFixtures.aUser().build()));
         OptimisticLockingFailureException failure = new OptimisticLockingFailureException("stale");
         when(userRepository.saveAndFlush(any(UserEntity.class))).thenThrow(failure);
 
@@ -307,7 +315,8 @@ class UserServiceTest {
 
     @Test
     void updateUser_withOtherConstraintViolation_rethrowsSameException() {
-        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(UserFixtures.aUser().build()));
+        when(userRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(UserFixtures.aUser().build()));
         DataIntegrityViolationException violation = violation("other_constraint");
         when(userRepository.saveAndFlush(any(UserEntity.class))).thenThrow(violation);
 
